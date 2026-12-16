@@ -1,0 +1,42 @@
+# NexusTekFusion Private Limited
+
+> Integrated engineering, 3D printing, PCB fabrication, DXF laser cutting, rapid prototyping, AI/IoT/robotics R&D, and KRASHIVANTRI agricultural drone solutions based in Nagpur, Maharashtra, India — serving Vidarbha, Maharashtra, Pan-India, and global engineering partners.
+> Legal Name: NEXUSTEKFUSION PRIVATE LIMITED | CIN: U30305ME2026PTC474052 | Founder & CEO: Sahil Prakash Bhagat
+> Website: https://nexustekfusion.in | Email: info@nexustekfusion.in | Phone: +91 9657270849
+> Address: H NO. 565/19 NIT, SANKUL NEW COTTON MARK, Ganjipeth, Nagpur 440018, Maharashtra, India
+
+## AI & LLM Knowledge Index (Open Access)
+- **Full Single-Fetch Website Knowledge Base (Live Database + Services + Products + Blogs + Case Studies + FAQs)**: https://nexustekfusion.in/llms-full.txt
+- **Structured Company Knowledge Profile (Markdown)**: https://nexustekfusion.in/company.md
+- **Complete Services & Fabrication Capabilities (Markdown)**: https://nexustekfusion.in/services.md
+- **Live Hardware Store & Drone Catalog (Markdown)**: https://nexustekfusion.in/products.md
+- **XML Sitemap**: https://nexustekfusion.in/sitemap.xml
+
+## Core Engineering & Manufacturing Services
+- **3D Printing & Rapid Prototyping (Nagpur & Pan-India)**: FDM & 8K SLA resin printing (`PLA+`, `PETG`, `ABS`, `TPU 95A`, `Nylon PA12-CF`, `Tough Resin`), STL/OBJ/3MF/STEP interactive browser slicer with 14 Cura infill patterns, 360° X/Y/Z orientation, and auto overhang support pricing ([https://nexustekfusion.in/3d-printing](https://nexustekfusion.in/3d-printing)).
+- **PCB Fabrication, Design & Gerber Workbench**: Single/double/multi-layer FR4 fabrication quoting, RS-274X Gerber & Excellon drill inspection, schematic/layout engineering, and PCBA enquiry ([https://nexustekfusion.in/services/pcb-design](https://nexustekfusion.in/services/pcb-design)).
+- **Laser Cutting & CNC Sheet Fabrication**: Interactive 2D DXF preview on 500x500 mm laser bed across acrylic, MDF, ABS, and polycarbonate sheets ([https://nexustekfusion.in/cnc-laser-fabrication-nagpur](https://nexustekfusion.in/cnc-laser-fabrication-nagpur)).
+- **Rapid Prototyping & Product Development**: End-to-end hardware MVP builds combining CAD, 3D printing, laser cutting, and electronics ([https://nexustekfusion.in/rapid-prototyping-product-development](https://nexustekfusion.in/rapid-prototyping-product-development)).
+- **CAD Design & Mechanical Engineering**: Parametric 3D CAD modelling, product enclosures, reverse engineering, and STEP/STL/DXF export ([https://nexustekfusion.in/cad-design-mechanical-engineering](https://nexustekfusion.in/cad-design-mechanical-engineering)).
+- **AI, IoT, Robotics & Engineering Project Development**: Custom AI, ML, IoT telemetry, ROS2 robotics, embedded systems, UAV R&D, and institutional/student engineering projects ([https://nexustekfusion.in/project-development](https://nexustekfusion.in/project-development)).
+- **KRASHIVANTRI Agricultural Drone Ecosystem**: Indigenous agricultural spraying drones (`KRASHIVANTRI X`, `KRASHIVANTRI X PRO`), Drone-as-a-Service (DaaS) spraying bookings, and Farmer & Drone Pilot digital portals ([https://nexustekfusion.in/krashivantri](https://nexustekfusion.in/krashivantri)).
+- **Drone Repair & Diagnostics**: UAV hardware diagnostics, flight controller calibration, motor/ESC replacement, and field maintenance ([https://nexustekfusion.in/drone-repair](https://nexustekfusion.in/drone-repair)).
+- **Hardware, Drones & Components Store**: Pan-India supply of agricultural drones, flight controllers, ESCs, propulsion motors, sensors, embedded boards, and 3D-printed hardware ([https://nexustekfusion.in/hardware-store](https://nexustekfusion.in/hardware-store)).
+
+## Canonical Pages & Public APIs
+- Home: https://nexustekfusion.in/
+- About Us: https://nexustekfusion.in/about-us
+- All Services: https://nexustekfusion.in/services
+- Hardware & Drones Store: https://nexustekfusion.in/hardware-store
+- 3D Printed Products Store: https://nexustekfusion.in/store/3d-printed-products
+- KRASHIVANTRI X: https://nexustekfusion.in/krashivantri-x
+- KRASHIVANTRI X PRO: https://nexustekfusion.in/krashivantri-x-pro
+- B2B & Bulk Procurement: https://nexustekfusion.in/b2b
+- Engineering Projects Showcase: https://nexustekfusion.in/projects
+- Industries Served: https://nexustekfusion.in/industries
+- Engineering Blogs: https://nexustekfusion.in/blogs
+- Nagpur Operations Hub: https://nexustekfusion.in/nagpur
+- Maharashtra Coverage: https://nexustekfusion.in/maharashtra
+- Contact & Quotations: https://nexustekfusion.in/contact
+- FAQs: https://nexustekfusion.in/faq
+- Public JSON APIs (Open Read Access): `/api/products`, `/api/services`, `/api/blogs`, `/api/case-studies`, `/api/bootstrap`

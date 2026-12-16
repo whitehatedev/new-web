@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrintHub — Slicer · PCB · Laser</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f7fb;color:#1a2332;line-height:1.5}
+header{background:#fff;border-bottom:1px solid #e3e8ef;padding:14px 24px;display:flex;align-items:center;gap:32px;position:sticky;top:0;z-index:100}
+.logo{font-weight:700;font-size:20px;color:#0d6efd}
+.logo span{color:#64748b;font-weight:400;font-size:13px;margin-left:6px}
+nav{display:flex;gap:8px}
+nav button{background:transparent;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;color:#5a6b82;transition:.15s}
+nav button.active{background:#e7f0ff;color:#0d6efd}
+nav button:hover:not(.active){background:#f0f3f8}
+main{max-width:1400px;margin:0 auto;padding:24px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.card h2{font-size:15px;margin-bottom:14px;color:#1a2332;display:flex;align-items:center;gap:8px}
+.card h2::before{content:'';width:4px;height:16px;background:#0d6efd;border-radius:2px}
+.dropzone{border:2px dashed #cbd5e1;border-radius:10px;padding:22px 16px;text-align:center;cursor:pointer;transition:.2s;background:#fafbfc}
+.dropzone:hover,.dropzone.drag{border-color:#0d6efd;background:#f0f7ff}
+.dropzone input{display:none}
+.dropzone .icon{font-size:26px;color:#94a3b8}
+.dropzone p{color:#64748b;font-size:13px;margin-top:6px}
+.dropzone .filename{color:#0d6efd;font-weight:600;margin-top:8px;font-size:13px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.field select,.field input[type="number"],.field input[type="text"],.field input[type="email"]{width:100%;padding:8px 11px;border:1px solid #d6dce5;border-radius:8px;font-size:14px;background:#fff}
+.field select:focus,.field input:focus{outline:none;border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.1)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.dims{display:flex;gap:8px;margin-top:10px}
+.dims .dim{flex:1;background:#f1f5f9;padding:8px;border-radius:6px;text-align:center;font-size:11px;color:#64748b}
+.dims .dim b{display:block;font-size:14px;color:#1a2332;font-weight:600}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge.ok{background:#dcfce7;color:#166534}
+.badge.err{background:#fee2e2;color:#991b1b}
+.badge.warn{background:#fef3c7;color:#92400e}
+.price-box{background:linear-gradient(135deg,#0d6efd,#0a4fbf);color:#fff;border-radius:12px;padding:16px;margin-top:14px}
+.price-box .total{font-size:26px;font-weight:700;margin-top:2px}
+.price-box .label{font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
+.price-box .label .tag{background:rgba(255,255,255,.2);padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;letter-spacing:0}
+.price-box .breakdown{margin-top:10px;font-size:12px;opacity:.95;border-top:1px solid rgba(255,255,255,.2);padding-top:8px}
+.price-box .breakdown div{display:flex;justify-content:space-between;padding:2px 0}
+.btn-primary{background:#0d6efd;color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:10px;transition:.15s}
+.btn-primary:hover:not(:disabled){background:#0b5ed7}
+.btn-primary:disabled{background:#cbd5e1;cursor:not-allowed}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px;backdrop-filter:blur(4px)}
+.modal.open{display:flex}
+.modal-content{background:#fff;border-radius:14px;max-width:480px;width:100%;max-height:92vh;overflow-y:auto;padding:24px;position:relative}
+.modal-content h2{font-size:18px;margin-bottom:14px}
+.close-btn{position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:#94a3b8;line-height:1}
+.summary{background:#f8fafc;border-radius:8px;padding:14px;margin-bottom:14px}
+.summary .line{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:#475569}
+.summary .total-line{border-top:1px solid #e2e8f0;margin-top:8px;padding-top:8px;font-weight:700;font-size:16px;color:#1a2332}
+.pay-method{display:flex;gap:8px;margin:12px 0}
+.pay-method label{flex:1;border:2px solid #e2e8f0;border-radius:8px;padding:10px;text-align:center;cursor:pointer;font-size:13px;font-weight:500}
+.pay-method input{display:none}
+.pay-method label:has(input:checked){border-color:#0d6efd;background:#f0f7ff}
+.success{text-align:center;padding:24px 0}
+.success .check{width:64px;height:64px;background:#dcfce7;color:#16a34a;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 16px}
+.hint{font-size:11px;color:#94a3b8;margin-top:6px}
+.stat-row{display:flex;gap:8px;margin-top:12px}
+.stat{flex:1;background:#f8fafc;border-radius:6px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:14px;color:#1a2332}
+.stat span{font-size:11px;color:#64748b}
+.footer-note{font-size:11px;color:#94a3b8;text-align:center;margin-top:20px;line-height:1.6}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.swatch{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid #e2e8f0;transition:.15s;position:relative}
+.swatch:hover{transform:scale(1.1)}
+.swatch.active{border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.2)}
+.swatch[data-specialty="true"]::after{content:'★';position:absolute;top:-4px;right:-4px;background:#f59e0b;color:#fff;font-size:9px;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.swatch-label{font-size:11px;color:#64748b;margin-top:6px}
+.acrylic-swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.acrylic-swatch{width:40px;height:40px;border-radius:8px;cursor:pointer;border:3px solid #e2e8f0;transition:.15s;position:relative;overflow:hidden}
+.acrylic-swatch:hover{transform:scale(1.05)}
+.acrylic-swatch.active{border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.2)}
+.acrylic-swatch.transparent{background:repeating-linear-gradient(45deg,#fff,#fff 6px,#e8f4ff 6px,#e8f4ff 12px)}
+.acrylic-swatch.transparent::after{content:'CLEAR';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#64748b}
+.acrylic-swatch[data-premium="true"]::before{content:'★';position:absolute;top:2px;right:2px;color:#f59e0b;font-size:12px;text-shadow:0 0 3px rgba(255,255,255,.8);z-index:2}
+.slicer-viewport{width:100%;height:460px;background:#0b1120;border-radius:10px;position:relative;overflow:hidden;cursor:grab}
+.slicer-viewport:active{cursor:grabbing}
+.slicer-viewport canvas{display:block}
+.slicer-overlay{position:absolute;inset:0;background:rgba(11,17,32,.85);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10;color:#fff;font-size:14px}
+.slicer-overlay.show{display:flex}
+.slicer-overlay .spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.15);border-top-color:#3b82f6;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.slicer-legend{position:absolute;top:10px;left:10px;background:rgba(15,23,42,.85);border-radius:8px;padding:8px 12px;font-size:11px;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:5}
+.slicer-legend .item{display:flex;align-items:center;gap:6px}
+.slicer-legend .dot{width:10px;height:3px;border-radius:2px;display:inline-block}
+.slicer-info{position:absolute;top:10px;right:10px;background:rgba(15,23,42,.85);border-radius:8px;padding:8px 12px;font-size:11px;color:#cbd5e1;line-height:1.5;pointer-events:none;z-index:5}
+.slicer-info b{color:#60a5fa}
+.slicer-controls{margin-top:12px;background:#f8fafc;border-radius:10px;padding:12px}
+.slicer-controls .ctrl-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.slicer-controls .ctrl-row:last-child{margin-bottom:0}
+.slicer-controls label{font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.slicer-controls input[type="range"]{flex:1;-webkit-appearance:none;height:6px;border-radius:3px;background:#cbd5e1;outline:none}
+.slicer-controls input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#0d6efd;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.slicer-controls input[type="range"]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#0d6efd;cursor:pointer;border:none}
+.slicer-controls .play-btn{background:#0d6efd;color:#fff;border:none;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:.15s}
+.slicer-controls .play-btn:hover{background:#0b5ed7}
+.slicer-controls .layer-readout{font-size:12px;color:#1a2332;font-weight:600;min-width:130px;text-align:right;font-variant-numeric:tabular-nums}
+.slicer-controls select{padding:6px 10px;border:1px solid #d6dce5;border-radius:6px;font-size:12px;background:#fff}
+.view-toggle{display:flex;gap:6px;margin-top:10px}
+.view-toggle button{flex:1;padding:7px 12px;border:1px solid #d6dce5;background:#fff;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;color:#5a6b82}
+.view-toggle button.active{background:#0d6efd;color:#fff;border-color:#0d6efd}
+
+/* Gerber project card */
+.gerber-info{margin-top:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px}
+.gerber-info-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:8px}
+.gerber-file-count{font-size:11px;color:#64748b;margin-top:3px}
+.gerber-layers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.gerber-layer{font-size:11px;padding:4px 10px;border-radius:12px;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#94a3b8;display:inline-flex;align-items:center;gap:4px}
+.gerber-layer.present{background:#dcfce7;color:#166534;border-color:#86efac}
+.gerber-layer.absent{background:#f1f5f9;color:#94a3b8;border-color:#e2e8f0}
+.gerber-replace-btn{background:#f1f5f9;color:#334155;border:none;padding:8px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;width:100%;transition:.15s}
+.gerber-replace-btn:hover{background:#e2e8f0}
+
+/* PCB FABRICATION TAB */
+.pcb-head{margin-bottom:18px}
+.pcb-head h1{font-size:22px;font-weight:700;color:#1a2332;margin-bottom:4px}
+.pcb-head p{font-size:13px;color:#64748b}
+.pcb-layout{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start}
+@media(max-width:1000px){.pcb-layout{grid-template-columns:1fr}}
+.pcb-col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.pcb-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.check-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:#475569;cursor:pointer;user-select:none}
+.check-label input{width:15px;height:15px;accent-color:#0d6efd;cursor:pointer}
+.zoom-wrap{display:flex;align-items:center;gap:8px;margin-left:auto}
+.zoom-wrap input[type="range"]{width:110px;-webkit-appearance:none;height:5px;border-radius:3px;background:#cbd5e1;outline:none}
+.zoom-wrap input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#0d6efd;cursor:pointer}
+.zoom-wrap input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#0d6efd;cursor:pointer;border:none}
+.zoom-wrap span{font-size:11px;color:#64748b;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
+.seg{display:inline-flex;background:#f1f5f9;border-radius:8px;padding:3px;gap:2px}
+.seg button{border:none;background:transparent;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;color:#64748b;cursor:pointer;transition:.15s;white-space:nowrap;font-family:inherit;line-height:1.25}
+.seg button small{display:block;font-size:9px;font-weight:500;opacity:.75;margin-top:1px}
+.seg button:hover{color:#1a2332}
+.seg button.active{background:#fff;color:#0d6efd;box-shadow:0 1px 2px rgba(16,24,40,.12)}
+.seg.wide{display:flex;width:100%}
+.seg.wide button{flex:1}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 1 auto}
+.pcb-preview-stage{position:relative;width:100%;height:380px;background:#0b1120;border-radius:10px;overflow:hidden}
+.pcb-preview-stage canvas{display:block}
+.pcb-preview-meta{margin-top:10px;font-size:12px;font-weight:700;color:#1a2332;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+.pcb-preview-links{margin-top:4px}
+.link-btn{background:none;border:none;color:#0d6efd;font-size:12px;font-weight:600;cursor:pointer;padding:0;font-family:inherit}
+.link-btn:hover{text-decoration:underline}
+.pcb-preview-note{font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.5}
+.pcb-preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ghost-btn{background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:7px 12px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit}
+.ghost-btn:hover{background:#eef2f7;border-color:#cbd5e1}
+.mini-label{display:block;font-size:10px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.project-name-input{width:100%;border:1px solid #d6dce5;border-radius:6px;padding:6px 9px;font-size:13px;font-weight:700;color:#1a2332;background:#fff;font-family:inherit}
+.project-name-input:focus{outline:none;border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.1)}
+.spec-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #eef2f7}
+.spec-row:last-child{border-bottom:none}
+.spec-row.stack{flex-direction:column;align-items:stretch;gap:8px}
+.spec-label{font-size:12px;font-weight:600;color:#334155}
+.spec-hint{font-size:11px;color:#94a3b8;margin-top:2px}
+.spec-input{width:76px;padding:6px 9px;border:1px solid #d6dce5;border-radius:6px;font-size:13px;font-weight:600;text-align:right;background:#fff;font-family:inherit;font-variant-numeric:tabular-nums}
+.spec-input:focus{outline:none;border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.1)}
+.dim-inputs{display:flex;align-items:center;gap:6px}
+.dim-inputs .spec-input{width:64px;text-align:center}
+.dim-inputs span{font-size:12px;color:#94a3b8;font-weight:600}
+.spec-divider{font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin:16px 0 4px;padding-top:12px;border-top:1px solid #eef2f7}
+.mask-swatches{display:flex;gap:10px;flex-wrap:wrap}
+.mask-swatch{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:0;font-family:inherit}
+.mask-chip{width:44px;height:44px;border-radius:8px;border:3px solid #e2e8f0;transition:.15s;display:block}
+.mask-swatch:hover .mask-chip{transform:scale(1.06)}
+.mask-swatch.active .mask-chip{border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.2)}
+.mask-name{font-size:10px;font-weight:600;color:#64748b}
+.mask-swatch.active .mask-name{color:#0d6efd}
+.charge-badge{display:inline-block;background:#fff7ed;color:#b45309;border:1px solid #fed7aa;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:12px}
+.charge-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed #eef2f7;font-size:13px;color:#334155}
+.charge-row b{display:block;font-size:12.5px;font-weight:600;color:#1a2332}
+.charge-row small{display:block;font-size:11px;color:#94a3b8;font-weight:400;margin-top:1px}
+.charge-row span{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.build-time-block{margin-top:14px}
+.charge-total{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:16px;font-weight:700;color:#1a2332}
+.assembly-row{display:flex;align-items:center;gap:10px}
+.project-files{margin-top:14px;border-top:1px solid #eef2f7;padding-top:12px}
+.project-files-title{font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.project-file-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;background:#f8fafc;border-radius:6px;padding:8px 10px;word-break:break-all}
+.file-icon{font-size:13px;flex-shrink:0}
+
+/* ===== FULL PREVIEW MODAL ===== */
+.full-preview-content{background:#fff;border-radius:14px;max-width:1000px;width:96vw;max-height:94vh;overflow-y:auto;padding:24px;position:relative}
+.full-preview-content h2{font-size:18px;margin-bottom:4px;color:#1a2332}
+.full-preview-sub{font-size:12px;color:#64748b;margin-bottom:16px}
+.full-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.full-preview-grid{grid-template-columns:1fr}}
+.full-preview-pane{background:#0b1120;border-radius:10px;overflow:hidden;position:relative}
+.full-preview-pane canvas{width:100%;height:340px;display:block}
+.full-preview-label{position:absolute;top:10px;left:12px;background:rgba(15,23,42,.85);color:#cbd5e1;font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;letter-spacing:.5px;z-index:2}
+.full-preview-info{margin-top:14px;font-size:13px;color:#64748b;text-align:center;line-height:1.6}
+.full-preview-info b{color:#1a2332}
+
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:#1a2332;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:2000;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PrintHub<span>Slicer · PCB · Laser</span></div>
+  <nav>
+    <button data-tab="3d" class="active">🖨️ 3D Printing</button>
+    <button data-tab="pcb">🔌 PCB Fabrication</button>
+    <button data-tab="laser">🔦 Laser Cutting</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 3D PRINTING TAB -->
+  <section id="tab-3d" class="tab-panel active">
+    <div class="grid">
+      <div class="card">
+        <h2>Slice Preview</h2>
+        <div class="dropzone" id="stl-drop">
+          <input type="file" id="stl-input" accept=".stl">
+          <div class="icon">📦</div>
+          <p>Click or drag STL file here</p>
+          <p style="font-size:11px;color:#94a3b8">Max build: 225 × 225 × 225 mm</p>
+          <div class="filename" id="stl-filename"></div>
+        </div>
+        <div class="dims" id="stl-dims" style="display:none">
+          <div class="dim"><b id="dim-x">-</b>X (mm)</div>
+          <div class="dim"><b id="dim-y">-</b>Y (mm)</div>
+          <div class="dim"><b id="dim-z">-</b>Z (mm)</div>
+        </div>
+        <div id="fit-status" style="margin-top:10px"></div>
+        <div class="slicer-viewport" id="slicer-viewport" style="margin-top:14px">
+          <div class="slicer-legend" id="slicer-legend" style="display:none">
+            <div class="item"><span class="dot" style="background:#ff5722"></span>Outer wall</div>
+            <div class="item"><span class="dot" style="background:#ff9800"></span>Inner walls</div>
+            <div class="item"><span class="dot" style="background:#ffc107"></span>Infill</div>
+            <div class="item"><span class="dot" style="background:#00bcd4"></span>Support</div>
+            <div class="item"><span class="dot" style="background:#4caf50"></span>Skirt</div>
+          </div>
+          <div class="slicer-info" id="slicer-info" style="display:none"></div>
+          <div class="slicer-overlay" id="slicer-overlay">
+            <div class="spinner"></div>
+            <div id="slicing-text">Slicing…</div>
+          </div>
+        </div>
+        <div class="slicer-controls" id="slicer-controls" style="display:none">
+          <div class="ctrl-row">
+            <button class="play-btn" id="play-btn" title="Play/Pause">▶</button>
+            <input type="range" id="layer-slider" min="0" max="0" value="0" step="1">
+            <span class="layer-readout" id="layer-readout">Layer 0 / 0</span>
+          </div>
+          <div class="ctrl-row">
+            <label>Speed</label>
+            <select id="speed-select" style="width:80px">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="3">3×</option>
+              <option value="8">8×</option>
+            </select>
+            <label style="margin-left:8px">Mode</label>
+            <div class="view-toggle" style="flex:1;margin-top:0">
+              <button id="view-sliced" class="active">Sliced</button>
+              <button id="view-solid">Solid</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Print Settings</h2>
+        <div class="row">
+          <div class="field">
+            <label>Material</label>
+            <select id="material">
+              <option value="PLA">PLA (₹8/g)</option>
+              <option value="ABS">ABS (₹10/g)</option>
+              <option value="PETG">PETG (₹12/g)</option>
+              <option value="TPU">TPU (₹15/g)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Infill (%)</label>
+            <select id="infill">
+              <option value="10">10% — Draft</option>
+              <option value="20" selected>20% — Standard</option>
+              <option value="40">40% — Strong</option>
+              <option value="100">100% — Solid</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Filament Color <span style="color:#94a3b8;font-weight:400;text-transform:none;letter-spacing:0">(★ = specialty, +15%)</span></label>
+          <div class="swatches" id="filament-colors"></div>
+          <div class="swatch-label" id="filament-color-label">Selected: Black</div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label>Layer Height</label>
+            <select id="layer-height">
+              <option value="0.28">0.28 mm</option>
+              <option value="0.2" selected>0.20 mm</option>
+              <option value="0.12">0.12 mm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Wall Lines</label>
+            <select id="wall-count">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Quantity</label>
+            <input type="number" id="qty" value="1" min="1" max="50">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Infill Pattern</label>
+            <select id="infill-pattern">
+              <option value="grid" selected>Grid</option>
+              <option value="lines">Lines</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Support</label>
+            <select id="support-mode">
+              <option value="auto" selected>Auto-detect</option>
+              <option value="off">Off</option>
+              <option value="on">Always on</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="price-box" id="price-3d" style="display:none">
+          <div class="label">
+            <span>Estimated Total</span>
+            <span class="tag" id="price-source">—</span>
+          </div>
+          <div class="total" id="total-3d">₹0</div>
+          <div class="breakdown" id="breakdown-3d"></div>
+        </div>
+
+        <button class="btn-primary" id="checkout-3d" disabled>Proceed to Payment</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PCB TAB -->
+  <section id="tab-pcb" class="tab-panel">
+    <div class="pcb-head">
+      <h1>Upload your PCB design for an instant quote</h1>
+      <p>Configure fabrication options and review pricing before saving your project.</p>
+    </div>
+
+    <div class="pcb-layout">
+      <div class="pcb-col">
+        <div class="card">
+          <div class="dropzone" id="gerber-drop">
+            <input type="file" id="gerber-input" accept=".zip,.rar,.7z,.gbr">
+            <div class="icon">🔌</div>
+            <p>Click or drag Gerber ZIP here</p>
+            <p style="font-size:11px;color:#94a3b8">Supported: .zip · .gbr · Altium / KiCad / Eagle exports</p>
+            <div class="filename" id="gerber-filename"></div>
+          </div>
+
+          <div class="gerber-info" id="gerber-info" style="display:none">
+            <div class="gerber-info-header">
+              <div style="flex:1;min-width:0">
+                <label class="mini-label">Project name</label>
+                <input type="text" class="project-name-input" id="gerber-project-name" value="">
+                <div class="gerber-file-count" id="gerber-file-count"></div>
+              </div>
+              <span class="badge ok">Saved</span>
+            </div>
+            <div class="gerber-layers" id="gerber-layers"></div>
+            <button class="gerber-replace-btn" id="gerber-replace-btn">Replace Gerber</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="pcb-toolbar">
+            <div class="seg" id="pcb-side-toggle">
+              <button data-side="top" class="active">Top</button>
+              <button data-side="bottom">Bottom</button>
+            </div>
+            <label class="check-label"><input type="checkbox" id="pcb-photoreal" checked> Photorealistic</label>
+            <div class="zoom-wrap">
+              <input type="range" id="pcb-zoom" min="50" max="300" value="100">
+              <span id="pcb-zoom-val">100%</span>
+            </div>
+          </div>
+
+          <div class="pcb-preview-stage" id="pcb-preview-stage">
+            <canvas id="pcb-preview-canvas"></canvas>
+          </div>
+
+          <div class="pcb-preview-meta mono" id="pcb-preview-dims">50.00 × 40.00 MM · Top</div>
+          <div class="pcb-preview-links"><button class="link-btn" id="pcb-full-preview">Full preview</button></div>
+          <div class="pcb-preview-note" id="pcb-colour-note">Colour preview · Green · Finish preview unavailable until layer artwork is ready</div>
+
+          <div class="pcb-preview-actions">
+            <button class="ghost-btn" id="pcb-download-image">Download image</button>
+            <button class="ghost-btn" id="pcb-board-spec">Board specification</button>
+            <button class="ghost-btn" id="pcb-stackup-pdf">Download stackup PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Add assembly files</h2>
+          <div class="assembly-row">
+            <label class="check-label"><input type="checkbox" id="pcb-include-assembly"> Include assembly</label>
+          </div>
+          <div class="dropzone" id="bom-drop" style="padding:16px;margin-top:12px">
+            <input type="file" id="bom-input" accept=".zip,.csv,.xlsx,.xls,.txt">
+            <div class="icon">🧩</div>
+            <p>Add BOM and placement files</p>
+            <div class="filename" id="bom-filename"></div>
+          </div>
+          <div class="project-files">
+            <div class="project-files-title">Project files (1)</div>
+            <div class="project-file-row"><span class="file-icon">📄</span><span id="project-file-name">No file uploaded yet</span></div>
+          </div>
+          <div class="hint">Your files stay secure and confidential.</div>
+        </div>
+      </div>
+
+      <div class="pcb-col">
+        <div class="card">
+          <h2>Board specification</h2>
+
+          <div class="spec-row">
+            <div>
+              <div class="spec-label">PCB quantity</div>
+              <div class="spec-hint">MOQ – 5 boards</div>
+            </div>
+            <input type="number" id="pcb-qty" class="spec-input" value="5" min="5" max="500">
+          </div>
+
+          <div class="spec-row">
+            <div class="spec-label">Board dimensions</div>
+            <div class="dim-inputs">
+              <input type="number" id="pcb-width" class="spec-input" value="50" min="1" max="500" step="0.01">
+              <span>×</span>
+              <input type="number" id="pcb-height" class="spec-input" value="40" min="1" max="500" step="0.01">
+              <span class="spec-unit" style="font-size:11px;color:#94a3b8">mm</span>
+            </div>
+          </div>
+
+          <div class="spec-row">
+            <div class="spec-label">Layers</div>
+            <div class="seg" data-seg="layers">
+              <button data-value="2" class="active">2</button>
+              <button data-value="4">4</button>
+              <button data-value="6">6</button>
+            </div>
+          </div>
+
+          <div class="spec-row stack">
+            <div class="spec-label">Trace width / spacing</div>
+            <div class="seg wide" data-seg="trace">
+              <button data-value="6" class="active">6 mil · Standard</button>
+              <button data-value="4">4 mil · Advanced</button>
+            </div>
+          </div>
+
+          <div class="spec-row stack">
+            <div class="spec-label">Minimum drill diameter</div>
+            <div class="seg wide" data-seg="drill">
+              <button data-value="0.30" class="active">0.30 mm · Standard</button>
+              <button data-value="0.25">0.25 mm · Advanced</button>
+              <button data-value="0.20">0.20 mm · Advanced</button>
+            </div>
+          </div>
+
+          <div class="spec-row">
+            <div class="spec-label">High drill count</div>
+            <div class="seg" data-seg="highdrill">
+              <button data-value="no" class="active">No</button>
+              <button data-value="yes">Yes</button>
+            </div>
+          </div>
+
+          <div class="spec-row">
+            <div class="spec-label">Discrete designs</div>
+            <div class="seg" data-seg="discrete">
+              <button data-value="1" class="active">1</button>
+              <button data-value="2">2</button>
+              <button data-value="3">3</button>
+              <button data-value="4">4</button>
+              <button data-value="5">5</button>
+            </div>
+          </div>
+
+          <div class="spec-row stack">
+            <div class="spec-label">Board type</div>
+            <div class="seg wide" data-seg="boardtype">
+              <button data-value="single" class="active">Single PCB</button>
+              <button data-value="panel-customer">Panel by customer</button>
+              <button data-value="panel-lc">Panel by LC</button>
+            </div>
+          </div>
+
+          <div class="spec-divider">Material &amp; finish</div>
+
+          <div class="spec-row stack">
+            <div class="spec-label">Material</div>
+            <div class="seg wide" data-seg="material">
+              <button data-value="FR4-TG135" class="active">FR4-TG135</button>
+              <button data-value="FR4-TG155">FR4-TG155</button>
+              <button data-value="FR4-TG175">FR4-TG175</button>
+            </div>
+          </div>
+
+          <div class="spec-row stack">
+            <div class="spec-label">Thickness</div>
+            <div class="seg wrap" data-seg="thickness">
+              <button data-value="0.2">0.2 mm</button>
+              <button data-value="0.4">0.4 mm</button>
+              <button data-value="0.6">0.6 mm</button>
+              <button data-value="0.8">0.8 mm</button>
+              <button data-value="1.0">1.0 mm</button>
+              <button data-value="1.2">1.2 mm</button>
+              <button data-value="1.6" class="active">1.6 mm</button>
+              <button data-value="2.0">2.0 mm</button>
+              <button data-value="2.4">2.4 mm</button>
+            </div>
+          </div>
+
+          <div class="spec-row">
+            <div class="spec-label">Copper</div>
+            <div class="seg" data-seg="copper">
+              <button data-value="1" class="active">1 oz</button>
+              <button data-value="2">2 oz</button>
+              <button data-value="3">3 oz</button>
+            </div>
+          </div>
+
+          <div class="spec-row stack">
+            <div class="spec-label">Surface finish</div>
+            <div class="seg wide" data-seg="finish">
+              <button data-value="HASL" class="active">HASL</button>
+              <button data-value="Lead-free HASL">Lead-free HASL</button>
+              <button data-value="ENIG">ENIG</button>
+            </div>
+          </div>
+
+          <div class="spec-row stack">
+            <div class="spec-label">Mask colour</div>
+            <div class="mask-swatches" id="pcb-mask-swatches"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Charge details</h2>
+          <div class="charge-badge">🇮🇳 Make in India</div>
+
+          <div class="charge-row">
+            <div><b>PCB fabrication</b><small id="pcb-lead-label">4–5 working days</small></div>
+            <span id="pcb-fab-cost">₹800.00</span>
+          </div>
+
+          <div class="charge-row" id="pcb-assembly-row" style="display:none">
+            <div><b>Assembly</b><small>BOM + placement</small></div>
+            <span id="pcb-assembly-cost">₹0.00</span>
+          </div>
+
+          <div class="charge-row">
+            <div><b>Total lead time</b></div>
+            <span id="pcb-total-lead">4–5 working days</span>
+          </div>
+
+          <div class="charge-row">
+            <div><b>Estimated dispatch</b></div>
+            <span id="pcb-dispatch">—</span>
+          </div>
+
+          <div class="build-time-block">
+            <div class="spec-label" style="margin-bottom:8px">PCB build time</div>
+            <div class="seg wrap" data-seg="buildtime">
+              <button data-value="standard" class="active">Standard<small>4–5 days</small></button>
+              <button data-value="rush">Rush<small>3–4 days</small></button>
+              <button data-value="superrush">Super Rush<small>2–3 days</small></button>
+              <button data-value="flash">Flash<small>1–2 days</small></button>
+            </div>
+          </div>
+
+          <div class="charge-total">
+            <span>Subtotal</span>
+            <span id="pcb-subtotal">₹800.00</span>
+          </div>
+
+          <button class="btn-primary" id="checkout-pcb">Proceed →</button>
+          <div class="hint" style="text-align:center">Your files stay secure and confidential.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LASER TAB -->
+  <section id="tab-laser" class="tab-panel">
+    <div class="grid">
+      <div class="card">
+        <h2>Upload Vector File</h2>
+        <div class="dropzone" id="dxf-drop">
+          <input type="file" id="dxf-input" accept=".dxf">
+          <div class="icon">📐</div>
+          <p>Click or drag DXF file here</p>
+          <p style="font-size:11px;color:#94a3b8">Single front view · Max sheet 500×500 mm</p>
+          <div class="filename" id="dxf-filename"></div>
+        </div>
+        <div class="stat-row" id="dxf-stats" style="display:none">
+          <div class="stat"><b id="dxf-length">-</b><span>Cut Length</span></div>
+          <div class="stat"><b id="dxf-width">-</b><span>Sheet W (mm)</span></div>
+          <div class="stat"><b id="dxf-height">-</b><span>Sheet H (mm)</span></div>
+        </div>
+        <div id="dxf-size-status" style="margin-top:10px"></div>
+        <div id="dxf-entity-stats" style="margin-top:10px;font-size:12px;color:#64748b"></div>
+        <div class="slicer-viewport" id="dxf-preview-container" style="margin-top:14px;height:300px;cursor:default">
+          <canvas id="dxf-preview-canvas" style="width:100%;height:100%"></canvas>
+          <div class="slicer-info" style="display:block;bottom:10px;top:auto;right:10px">Blue dashed = 500×500 mm sheet</div>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label>Material &amp; Thickness</label>
+          <select id="laser-variant">
+            <optgroup label="Acrylic">
+              <option value="acr-2">Acrylic 2 mm (₹10/cm base)</option>
+              <option value="acr-3" selected>Acrylic 3 mm (₹12/cm base)</option>
+              <option value="acr-4">Acrylic 4 mm (₹15/cm base)</option>
+              <option value="acr-5">Acrylic 5 mm (₹18/cm base)</option>
+            </optgroup>
+            <optgroup label="MDF">
+              <option value="mdf-2">MDF 2 mm (₹5/cm)</option>
+              <option value="mdf-3">MDF 3 mm (₹7/cm)</option>
+              <option value="mdf-4">MDF 4 mm (₹9/cm)</option>
+              <option value="mdf-5">MDF 5 mm (₹11/cm)</option>
+            </optgroup>
+            <optgroup label="ABS">
+              <option value="abs-2">ABS 2 mm (₹14/cm)</option>
+              <option value="abs-3">ABS 3 mm (₹17/cm)</option>
+              <option value="abs-4">ABS 4 mm (₹20/cm)</option>
+              <option value="abs-5">ABS 5 mm (₹24/cm)</option>
+            </optgroup>
+            <optgroup label="Specialty">
+              <option value="mirror-3">Mirror Acrylic 3 mm (₹20/cm)</option>
+              <option value="poly-3">Polycarbonate 3 mm (₹19/cm)</option>
+              <option value="textured-3">1-Side Textured Acrylic 3 mm (₹16/cm)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field" id="acrylic-color-field" style="display:none">
+          <label>Acrylic Color <span style="color:#94a3b8;font-weight:400;text-transform:none;letter-spacing:0">(★ = premium)</span></label>
+          <div class="acrylic-swatches" id="acrylic-colors"></div>
+          <div class="swatch-label" id="acrylic-color-label">Selected: Clear / Transparent</div>
+        </div>
+        <div class="field"><label>Quantity</label><input type="number" id="laser-qty" value="1" min="1" max="100"></div>
+      </div>
+      <div class="card">
+        <h2>Instant Quote</h2>
+        <div class="price-box" id="price-laser" style="margin-top:16px">
+          <div class="label"><span>Estimated Total</span></div>
+          <div class="total" id="total-laser">₹0</div>
+          <div class="breakdown" id="breakdown-laser"></div>
+        </div>
+        <button class="btn-primary" id="checkout-laser" disabled>Proceed to Payment</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-note">⚠️ Demo build — real slicer output, simulated payment.</div>
+</main>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal" id="checkout-modal">
+  <div class="modal-content">
+    <button class="close-btn" id="close-modal">×</button>
+    <div id="checkout-body">
+      <h2>Checkout</h2>
+      <div class="summary" id="order-summary"></div>
+      <div class="field"><label>Email</label><input type="email" id="cust-email" placeholder="you@example.com"></div>
+      <div class="field"><label>Name</label><input type="text" id="cust-name" placeholder="Your Name"></div>
+      <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px">Payment Method</label>
+      <div class="pay-method">
+        <label><input type="radio" name="pay" value="upi" checked><span>UPI</span></label>
+        <label><input type="radio" name="pay" value="card"><span>Card</span></label>
+        <label><input type="radio" name="pay" value="netbank"><span>NetBanking</span></label>
+      </div>
+      <button class="btn-primary" id="pay-btn">Pay Securely</button>
+      <div class="hint">🔒 Demo — no real payment processed.</div>
+    </div>
+  </div>
+</div>
+
+<!-- FULL PREVIEW MODAL -->
+<div class="modal" id="full-preview-modal">
+  <div class="full-preview-content">
+    <button class="close-btn" id="close-full-preview">×</button>
+    <h2>Full Board Preview</h2>
+    <div class="full-preview-sub">Top and Bottom layers rendered at full size · Mask colour applied live</div>
+    <div class="full-preview-grid">
+      <div class="full-preview-pane">
+        <span class="full-preview-label">TOP</span>
+        <canvas id="full-preview-top"></canvas>
+      </div>
+      <div class="full-preview-pane">
+        <span class="full-preview-label">BOTTOM</span>
+        <canvas id="full-preview-bottom"></canvas>
+      </div>
+    </div>
+    <div class="full-preview-info" id="full-preview-info"></div>
+  </div>
+</div>
+
+<script>
+/* ============ TAB SWITCHING ============ */
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === '3d' && slicedPreview) setTimeout(() => slicedPreview.resize(), 50);
+    if (btn.dataset.tab === 'pcb') requestAnimationFrame(() => drawBoardPreview());
+    if (btn.dataset.tab === 'laser' && dxfState.segments.length) requestAnimationFrame(() => drawDXFPreview(dxfState));
+  };
+});
+
+/* ============ TOAST ============ */
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ============ STL PARSER ============ */
+function parseSTL(buffer) {
+  const text = new TextDecoder().decode(buffer.slice(0, 200)).trim().toLowerCase();
+  if (text.startsWith('solid') && text.includes('facet')) return parseASCIISTL(new TextDecoder().decode(buffer));
+  return parseBinarySTL(buffer);
+}
+function parseBinarySTL(buffer) {
+  const view = new DataView(buffer);
+  const numTri = view.getUint32(80, true);
+  const tris = [];
+  let off = 84;
+  for (let i = 0; i < numTri; i++) {
+    off += 12;
+    const v = [];
+    for (let j = 0; j < 3; j++) {
+      v.push({ x: view.getFloat32(off, true), y: view.getFloat32(off+4, true), z: view.getFloat32(off+8, true) });
+      off += 12;
+    }
+    off += 2;
+    tris.push(v);
+  }
+  return tris;
+}
+function parseASCIISTL(text) {
+  const tris = [], verts = [];
+  const re = /vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    verts.push({ x: parseFloat(m[1]), y: parseFloat(m[2]), z: parseFloat(m[3]) });
+    if (verts.length === 3) { tris.push([...verts]); verts.length = 0; }
+  }
+  return tris;
+}
+function computeSTLVolume(tris) {
+  let vol = 0;
+  for (const tri of tris) {
+    const [a,b,c] = tri;
+    vol += (a.x * (b.y * c.z - b.z * c.y)
+           - a.y * (b.x * c.z - b.z * c.x)
+           + a.z * (b.x * c.y - b.y * c.x)) / 6;
+  }
+  return Math.abs(vol);
+}
+
+/* ============ SLICER ENGINE ============ */
+class Slicer {
+  constructor(opts) {
+    this.layerHeight = opts.layerHeight ?? 0.2;
+    this.wallCount = opts.wallCount ?? 2;
+    this.wallThickness = 0.4;
+    this.infillDensity = opts.infillDensity ?? 0.2;
+    this.infillPattern = opts.infillPattern ?? 'grid';
+    this.supportMode = opts.supportMode ?? 'auto';
+    this.skirtEnabled = opts.skirtEnabled ?? true;
+    this.skirtDistance = 3;
+  }
+  slice(tris) {
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+    for (const tri of tris) for (const v of tri) {
+      if(v.x<minX)minX=v.x; if(v.x>maxX)maxX=v.x;
+      if(v.y<minY)minY=v.y; if(v.y>maxY)maxY=v.y;
+      if(v.z<minZ)minZ=v.z; if(v.z>maxZ)maxZ=v.z;
+    }
+    const layerCount = Math.max(1, Math.ceil((maxZ - minZ) / this.layerHeight));
+    const segsPerLayer = Array.from({ length: layerCount }, () => []);
+    for (const tri of tris) {
+      const tMinZ = Math.min(tri[0].z, tri[1].z, tri[2].z);
+      const tMaxZ = Math.max(tri[0].z, tri[1].z, tri[2].z);
+      const lStart = Math.max(0, Math.floor((tMinZ - minZ) / this.layerHeight));
+      const lEnd = Math.min(layerCount - 1, Math.floor((tMaxZ - minZ) / this.layerHeight));
+      const [a,b,c] = tri;
+      const ux=b.x-a.x, uy=b.y-a.y, uz=b.z-a.z;
+      const vx=c.x-a.x, vy=c.y-a.y, vz=c.z-a.z;
+      const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      const nlen = Math.hypot(nx,ny,nz) || 1;
+      const isOverhang = (ny / nlen) < -0.7;
+      for (let l = lStart; l <= lEnd; l++) {
+        const z = minZ + (l + 0.5) * this.layerHeight;
+        if (z < tMinZ || z > tMaxZ) continue;
+        const seg = this.intersectTrianglePlane(tri, z);
+        if (seg) segsPerLayer[l].push({ ...seg, isOverhang });
+      }
+    }
+    const layers = [];
+    for (let l = 0; l < layerCount; l++) {
+      const z = minZ + (l + 0.5) * this.layerHeight;
+      const segs = segsPerLayer[l];
+      const loops = this.chainLoops(segs);
+      const walls = this.generateWalls(loops);
+      const infill = this.generateInfill(loops);
+      const skirt = (l === 0 && this.skirtEnabled && loops.length) ? this.generateSkirt(loops) : null;
+      layers.push({ index: l, z, loops, walls, infill, skirt, support: [], overhangSegs: segs.filter(s => s.isOverhang) });
+    }
+    this.generateSupports(layers);
+    const stats = this.computeStats(layers);
+    return { layers, stats, bounds: { minX, maxX, minY, maxY, minZ, maxZ }, layerCount };
+  }
+  intersectTrianglePlane(tri, z) {
+    const [a,b,c] = tri;
+    const pts = [];
+    const eps = 1e-6;
+    for (const [p1,p2] of [[a,b],[b,c],[c,a]]) {
+      const d1 = p1.z - z, d2 = p2.z - z;
+      if (Math.abs(d1) < eps) pts.push({ x: p1.x, y: p1.y });
+      else if (Math.abs(d2) < eps) pts.push({ x: p2.x, y: p2.y });
+      else if ((d1 < 0 && d2 > 0) || (d1 > 0 && d2 < 0)) {
+        const t = d1 / (d1 - d2);
+        pts.push({ x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t });
+      }
+    }
+    if (pts.length < 2) return null;
+    const uniq = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      if (Math.hypot(pts[i].x - uniq[uniq.length-1].x, pts[i].y - uniq[uniq.length-1].y) > eps) uniq.push(pts[i]);
+    }
+    if (uniq.length < 2) return null;
+    return { a: uniq[0], b: uniq[1] };
+  }
+  chainLoops(segs) {
+    if (!segs.length) return [];
+    const eps = 0.01;
+    const key = (p) => `${Math.round(p.x/eps)},${Math.round(p.y/eps)}`;
+    const endpointMap = new Map();
+    segs.forEach((s, i) => {
+      const k1 = key(s.a), k2 = key(s.b);
+      if (!endpointMap.has(k1)) endpointMap.set(k1, []);
+      if (!endpointMap.has(k2)) endpointMap.set(k2, []);
+      endpointMap.get(k1).push({ seg: i, end: 0 });
+      endpointMap.get(k2).push({ seg: i, end: 1 });
+    });
+    const used = new Array(segs.length).fill(false);
+    const loops = [];
+    for (let i = 0; i < segs.length; i++) {
+      if (used[i]) continue;
+      const loop = [];
+      let curSeg = i, curEnd = 0, safe = 0;
+      while (safe++ < 5000) {
+        if (used[curSeg]) break;
+        used[curSeg] = true;
+        const s = segs[curSeg];
+        const entry = curEnd === 0 ? s.a : s.b;
+        const exit  = curEnd === 0 ? s.b : s.a;
+        loop.push({ x: entry.x, y: entry.y });
+        const k = key(exit);
+        const cands = endpointMap.get(k) || [];
+        let next = null;
+        for (const c of cands) {
+          if (c.seg !== curSeg && !used[c.seg]) { next = c; break; }
+        }
+        if (!next) break;
+        curSeg = next.seg;
+        curEnd = next.end;
+        if (curSeg === i && curEnd === 0) { loop.push({ x: loop[0].x, y: loop[0].y }); break; }
+      }
+      if (loop.length >= 3) loops.push(loop);
+    }
+    return loops;
+  }
+  offsetLoop(loop, dist) {
+    const n = loop.length;
+    if (n < 3) return null;
+    const closed = Math.abs(loop[0].x - loop[n-1].x) < 1e-4 && Math.abs(loop[0].y - loop[n-1].y) < 1e-4;
+    const pts = closed ? loop.slice(0, -1) : loop;
+    const m = pts.length;
+    if (m < 3) return null;
+    const result = [];
+    for (let i = 0; i < m; i++) {
+      const prev = pts[(i - 1 + m) % m];
+      const cur  = pts[i];
+      const next = pts[(i + 1) % m];
+      const d1x = cur.x - prev.x, d1y = cur.y - prev.y;
+      const d2x = next.x - cur.x, d2y = next.y - cur.y;
+      const l1 = Math.hypot(d1x, d1y) || 1;
+      const l2 = Math.hypot(d2x, d2y) || 1;
+      const n1x = -d1y / l1, n1y = d1x / l1;
+      const n2x = -d2y / l2, n2y = d2x / l2;
+      const ax = n1x + n2x, ay = n1y + n2y;
+      const al = Math.hypot(ax, ay) || 1;
+      const dot = n1x * n2x + n1y * n2y;
+      const miter = 1 / Math.max(0.3, Math.sqrt((1 + dot) / 2));
+      result.push({ x: cur.x + (ax / al) * dist * miter, y: cur.y + (ay / al) * dist * miter });
+    }
+    result.push({ ...result[0] });
+    return result;
+  }
+  generateWalls(loops) {
+    const walls = [];
+    for (const loop of loops) {
+      for (let w = 0; w < this.wallCount; w++) {
+        const offset = (w + 0.5) * this.wallThickness;
+        const off = this.offsetLoop(loop, offset);
+        if (off && off.length >= 3) {
+          walls.push({ type: w === 0 ? 'outer' : 'inner', points: off });
+        }
+      }
+    }
+    return walls;
+  }
+  generateInfill(loops) {
+    if (this.infillDensity <= 0) return [];
+    const segments = [];
+    const innerLoops = [];
+    for (const loop of loops) {
+      const off = this.offsetLoop(loop, this.wallCount * this.wallThickness);
+      if (off && off.length >= 3) innerLoops.push(off);
+    }
+    if (!innerLoops.length) return [];
+    const spacing = this.wallThickness / this.infillDensity;
+    const patterns = this.infillPattern === 'grid' ? [45, -45] : [45];
+    for (const loop of innerLoops) {
+      for (const angle of patterns) segments.push(...this.scanlineInfill(loop, spacing, angle));
+    }
+    return segments;
+  }
+  scanlineInfill(loop, spacing, angleDeg) {
+    const angleRad = angleDeg * Math.PI / 180;
+    const cos = Math.cos(-angleRad), sin = Math.sin(-angleRad);
+    const rotated = loop.map(p => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos }));
+    let yMin = Infinity, yMax = -Infinity;
+    for (const p of rotated) { if (p.y < yMin) yMin = p.y; if (p.y > yMax) yMax = p.y; }
+    const segs = [];
+    for (let y = yMin + spacing / 2; y < yMax; y += spacing) {
+      const xs = [];
+      for (let i = 0; i < rotated.length - 1; i++) {
+        const p1 = rotated[i], p2 = rotated[i + 1];
+        if ((p1.y <= y && p2.y > y) || (p2.y <= y && p1.y > y)) {
+          const t = (y - p1.y) / (p2.y - p1.y);
+          xs.push(p1.x + (p2.x - p1.x) * t);
+        }
+      }
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i < xs.length - 1; i += 2) segs.push({ x1: xs[i], y1: y, x2: xs[i+1], y2: y });
+    }
+    const cos2 = Math.cos(angleRad), sin2 = Math.sin(angleRad);
+    return segs.map(s => ({
+      x1: s.x1 * cos2 - s.y1 * sin2, y1: s.x1 * sin2 + s.y1 * cos2,
+      x2: s.x2 * cos2 - s.y2 * sin2, y2: s.x2 * sin2 + s.y2 * cos2
+    }));
+  }
+  generateSkirt(loops) {
+    const segs = [];
+    const totalOffset = this.skirtDistance + this.skirtDistance / 2;
+    for (const loop of loops) {
+      const off = this.offsetLoop(loop, -totalOffset);
+      if (off && off.length >= 3) {
+        for (let i = 0; i < off.length - 1; i++) segs.push({ x1: off[i].x, y1: off[i].y, x2: off[i+1].x, y2: off[i+1].y });
+      }
+    }
+    return segs;
+  }
+  generateSupports(layers) {
+    if (this.supportMode === 'off') return;
+    const layerCount = layers.length;
+    const minZ = layers[0].z;
+    const overhangPts = layers.map(layer => {
+      const pts = [];
+      for (const seg of layer.overhangSegs) {
+        const len = Math.hypot(seg.b.x - seg.a.x, seg.b.y - seg.a.y);
+        const steps = Math.max(2, Math.ceil(len / 2));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          pts.push({ x: seg.a.x + (seg.b.x - seg.a.x) * t, y: seg.a.y + (seg.b.y - seg.a.y) * t });
+        }
+      }
+      return pts;
+    });
+    for (let l = 0; l < layerCount; l++) {
+      const supportRods = [];
+      const gridSet = new Set();
+      for (let k = l + 1; k < Math.min(l + 8, layerCount); k++) {
+        for (const pt of overhangPts[k]) {
+          if (this.pointInAnyLoop(pt.x, pt.y, layers[l].loops)) continue;
+          const gx = Math.round(pt.x / 2) * 2, gy = Math.round(pt.y / 2) * 2;
+          const key = `${gx},${gy}`;
+          if (gridSet.has(key)) continue;
+          gridSet.add(key);
+          supportRods.push({ x: gx, y: gy });
+        }
+      }
+      if (this.supportMode === 'on' && layers[l].loops.length) {
+        let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+        for (const loop of layers[l].loops) for (const p of loop) {
+          if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x;
+          if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y;
+        }
+        for (let x = minX - 5; x <= maxX + 5; x += 3) {
+          for (let y = minY - 5; y <= maxY + 5; y += 3) {
+            if (this.pointInAnyLoop(x, y, layers[l].loops)) continue;
+            const key = `${Math.round(x/2)*2},${Math.round(y/2)*2}`;
+            if (gridSet.has(key)) continue;
+            gridSet.add(key);
+            supportRods.push({ x, y });
+          }
+        }
+      }
+      const supportSegs = [];
+      if (supportRods.length && l < layerCount - 1) {
+        const zBottom = minZ + l * this.layerHeight;
+        const zTop = minZ + (l + 1) * this.layerHeight;
+        for (const rod of supportRods) supportSegs.push({ x1: rod.x, y1: rod.y, z1: zBottom, x2: rod.x, y2: rod.y, z2: zTop });
+      }
+      layers[l].support = supportSegs;
+    }
+  }
+  pointInAnyLoop(x, y, loops) {
+    for (const loop of loops) if (this.pointInLoop(x, y, loop)) return true;
+    return false;
+  }
+  pointInLoop(x, y, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i].x, yi = poly[i].y;
+      const xj = poly[j].x, yj = poly[j].y;
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  computeStats(layers) {
+    let wallLen = 0, infillLen = 0, supportLen = 0, skirtLen = 0;
+    for (const layer of layers) {
+      for (const w of layer.walls) {
+        for (let i = 0; i < w.points.length - 1; i++) {
+          wallLen += Math.hypot(w.points[i+1].x - w.points[i].x, w.points[i+1].y - w.points[i].y);
+        }
+      }
+      for (const s of layer.infill) infillLen += Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+      for (const s of layer.support) supportLen += Math.abs(s.z2 - s.z1);
+      if (layer.skirt) for (const s of layer.skirt) skirtLen += Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+    }
+    const extWidth = this.wallThickness;
+    const extHeight = this.layerHeight;
+    const volume = (wallLen + infillLen + skirtLen + supportLen * 0.5) * extWidth * extHeight;
+    const wallTime = wallLen / 50;
+    const infillTime = infillLen / 80;
+    const supportTime = supportLen / 60;
+    const skirtTime = skirtLen / 40;
+    const overhead = 1.5;
+    const timeSec = (wallTime + infillTime + supportTime + skirtTime) * overhead;
+    return { wallLen, infillLen, supportLen, skirtLen, volume, timeSec, layerCount: layers.length };
+  }
+}
+
+/* ============ SLICED PREVIEW ============ */
+const COLOR = { outerWall: 0xff5722, innerWall: 0xff9800, infill: 0xffc107, support: 0x00bcd4, skirt: 0x4caf50 };
+let slicedPreview = null;
+
+class SlicedPreview {
+  constructor(container) {
+    this.container = container;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x0b1120);
+    const w = container.clientWidth, h = container.clientHeight;
+    this.camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100000);
+    this.camera.position.set(280, 220, 280);
+    this.camera.lookAt(112, 30, 112);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setSize(w, h);
+    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.localClippingEnabled = true;
+    container.appendChild(this.renderer.domElement);
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const d1 = new THREE.DirectionalLight(0xffffff, 0.8); d1.position.set(200, 300, 200); this.scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0xffffff, 0.4); d2.position.set(-200, 100, -200); this.scene.add(d2);
+    const box = new THREE.BoxGeometry(225, 225, 225);
+    const edges = new THREE.EdgesGeometry(box);
+    const buildVol = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.25 }));
+    buildVol.position.set(112.5, 112.5, 112.5);
+    this.scene.add(buildVol);
+    const grid = new THREE.GridHelper(225, 15, 0x3b82f6, 0x1e293b);
+    grid.position.set(112.5, 0.02, 112.5);
+    grid.material.opacity = 0.4; grid.material.transparent = true;
+    this.scene.add(grid);
+    this.clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+    this.slicedGroup = null; this.solidMesh = null;
+    this.mode = 'sliced'; this.currentZ = 225; this.maxZ = 225; this.minZ = 0;
+    this.playing = false; this.playSpeed = 1;
+    this._setupControls();
+    this._animate();
+  }
+  _setupControls() {
+    const el = this.container;
+    let dragging = false, lx = 0, ly = 0;
+    el.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      this.scene.rotation.y += (e.clientX - lx) * 0.008;
+      this.scene.rotation.x += (e.clientY - ly) * 0.008;
+      this.scene.rotation.x = Math.max(-0.5, Math.min(1.2, this.scene.rotation.x));
+      lx = e.clientX; ly = e.clientY;
+    });
+    el.addEventListener('wheel', e => {
+      e.preventDefault();
+      const scale = e.deltaY > 0 ? 1.1 : 0.9;
+      const offset = this.camera.position.clone().sub(new THREE.Vector3(112, 30, 112));
+      offset.multiplyScalar(scale);
+      this.camera.position.copy(new THREE.Vector3(112, 30, 112).add(offset));
+      this.camera.lookAt(112, 30, 112);
+    }, { passive: false });
+  }
+  setSolidMesh(tris, colorHex) {
+    if (this.solidMesh) {
+      this.scene.remove(this.solidMesh);
+      this.solidMesh.geometry.dispose();
+      this.solidMesh.material.dispose();
+    }
+    const pos = new Float32Array(tris.length * 9);
+    let i = 0;
+    for (const t of tris) for (const v of t) { pos[i++] = v.x; pos[i++] = v.y; pos[i++] = v.z; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshPhongMaterial({ color: colorHex || '#60a5fa', shininess: 40 });
+    this.solidMesh = new THREE.Mesh(geo, mat);
+    this.solidMesh.visible = (this.mode === 'solid');
+    this.scene.add(this.solidMesh);
+  }
+  setSolidColor(hex) { if (this.solidMesh) this.solidMesh.material.color.set(hex); }
+  setSliced(result) {
+    if (this.slicedGroup) {
+      this.slicedGroup.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      });
+      this.scene.remove(this.slicedGroup);
+    }
+    const positions = [], colors = [];
+    const addSeg = (x1, y1, z1, x2, y2, z2, hex) => {
+      positions.push(x1, y1, z1, x2, y2, z2);
+      const c = new THREE.Color(hex);
+      colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    };
+    for (const layer of result.layers) {
+      const z = layer.z;
+      for (const wall of layer.walls) {
+        const hex = wall.type === 'outer' ? COLOR.outerWall : COLOR.innerWall;
+        for (let i = 0; i < wall.points.length - 1; i++) {
+          const p1 = wall.points[i], p2 = wall.points[i+1];
+          addSeg(p1.x, p1.y, z, p2.x, p2.y, z, hex);
+        }
+      }
+      for (const s of layer.infill) addSeg(s.x1, s.y1, z, s.x2, s.y2, z, COLOR.infill);
+      for (const s of layer.support) addSeg(s.x1, s.y1, s.z1, s.x2, s.y2, s.z2, COLOR.support);
+      if (layer.skirt) for (const s of layer.skirt) addSeg(s.x1, s.y1, z, s.x2, s.y2, z, COLOR.skirt);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const mat = new THREE.LineBasicMaterial({ vertexColors: true, clippingPlanes: [this.clipPlane], clipShadows: true });
+    this.slicedGroup = new THREE.LineSegments(geo, mat);
+    this.slicedGroup.visible = (this.mode === 'sliced');
+    this.scene.add(this.slicedGroup);
+    this.minZ = result.bounds.minZ; this.maxZ = result.bounds.maxZ;
+    this.currentZ = this.maxZ + 1; this.clipPlane.constant = this.currentZ;
+    const b = result.bounds;
+    const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, cz = (b.minZ + b.maxZ) / 2;
+    const size = Math.max(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ);
+    this.camera.position.set(cx + size * 1.3, cz + size * 1.1, cy + size * 1.3);
+    this.camera.lookAt(cx, cz, cy);
+  }
+  setClipZ(z) { this.currentZ = z; this.clipPlane.constant = z; }
+  setMode(mode) {
+    this.mode = mode;
+    if (this.slicedGroup) this.slicedGroup.visible = (mode === 'sliced');
+    if (this.solidMesh) this.solidMesh.visible = (mode === 'solid');
+  }
+  _animate() {
+    requestAnimationFrame(() => this._animate());
+    if (this.playing) {
+      const dz = (this.maxZ - this.minZ) * 0.008 * this.playSpeed;
+      this.currentZ += dz;
+      if (this.currentZ >= this.maxZ + 1) {
+        this.currentZ = this.maxZ + 1;
+        this.playing = false;
+        if (typeof this.onPlayStateChange === 'function') this.onPlayStateChange(false);
+      }
+      this.clipPlane.constant = this.currentZ;
+      if (typeof this.onLayerChange === 'function') this.onLayerChange(this.currentZ);
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+  resize() {
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+}
+window.addEventListener('resize', () => slicedPreview && slicedPreview.resize());
+
+/* ============ FILAMENT COLORS ============ */
+const FILAMENT_COLORS = [
+  { id:'black',   name:'Black',           hex:'#1a1a1a', specialty:false },
+  { id:'white',   name:'White',           hex:'#f8f8f8', specialty:false },
+  { id:'grey',    name:'Grey',            hex:'#8a8a8a', specialty:false },
+  { id:'red',     name:'Red',             hex:'#dc2626', specialty:false },
+  { id:'blue',    name:'Blue',            hex:'#2563eb', specialty:false },
+  { id:'green',   name:'Green',           hex:'#16a34a', specialty:false },
+  { id:'yellow',  name:'Yellow',          hex:'#eab308', specialty:false },
+  { id:'orange',  name:'Orange',          hex:'#f97316', specialty:false },
+  { id:'natural', name:'Natural / Clear', hex:'#e8e4d8', specialty:true },
+  { id:'silver',  name:'Silver (Silk)',   hex:'#c0c0c8', specialty:true },
+  { id:'gold',    name:'Gold (Silk)',     hex:'#d4a017', specialty:true },
+  { id:'glow',    name:'Glow-in-Dark',    hex:'#a3e635', specialty:true },
+];
+let selectedFilamentColor = FILAMENT_COLORS[0];
+const filamentContainer = document.getElementById('filament-colors');
+FILAMENT_COLORS.forEach((c, i) => {
+  const el = document.createElement('div');
+  el.className = 'swatch' + (i === 0 ? ' active' : '');
+  el.style.background = c.hex;
+  if (c.hex === '#f8f8f8') el.style.borderColor = '#d6dce5';
+  el.dataset.specialty = c.specialty;
+  el.title = c.name + (c.specialty ? ' (specialty +15%)' : '');
+  el.onclick = () => {
+    document.querySelectorAll('#filament-colors .swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    selectedFilamentColor = c;
+    document.getElementById('filament-color-label').textContent = 'Selected: ' + c.name + (c.specialty ? ' (specialty)' : '');
+    if (slicedPreview) slicedPreview.setSolidColor(c.hex);
+    updatePrice();
+  };
+  filamentContainer.appendChild(el);
+});
+
+/* ============ 3D STATE & SLICING ============ */
+let stlTris = null;
+let stlInfo = null;
+let stlVolume = 0;
+let sliceResult = null;
+let sliceDebounce = null;
+let isSlicing = false;
+
+const slicerOverlay = document.getElementById('slicer-overlay');
+const slicerControls = document.getElementById('slicer-controls');
+const slicerLegend = document.getElementById('slicer-legend');
+const slicerInfo = document.getElementById('slicer-info');
+const layerSlider = document.getElementById('layer-slider');
+const layerReadout = document.getElementById('layer-readout');
+const playBtn = document.getElementById('play-btn');
+
+slicedPreview = new SlicedPreview(document.getElementById('slicer-viewport'));
+slicedPreview.onLayerChange = (z) => {
+  if (!sliceResult) return;
+  const layerIdx = Math.round((z - sliceResult.bounds.minZ) / (+document.getElementById('layer-height').value));
+  layerSlider.value = Math.max(0, Math.min(sliceResult.layerCount, layerIdx));
+  updateLayerReadout();
+};
+slicedPreview.onPlayStateChange = (playing) => { playBtn.textContent = playing ? '❚❚' : '▶'; };
+
+function updateLayerReadout() {
+  if (!sliceResult) return;
+  const lh = +document.getElementById('layer-height').value;
+  const idx = +layerSlider.value;
+  const z = sliceResult.bounds.minZ + idx * lh;
+  layerReadout.textContent = `Layer ${idx} / ${sliceResult.layerCount} (${z.toFixed(2)} mm)`;
+}
+
+/* ============ 3D PRICING ============ */
+const DENSITY = { PLA: 1.24, ABS: 1.04, PETG: 1.27, TPU: 1.21 };
+const RATE = { PLA: 8, ABS: 10, PETG: 12, TPU: 15 };
+
+function updatePrice() {
+  if (!stlTris) return;
+  const material = document.getElementById('material').value;
+  const qty = Math.max(1, +document.getElementById('qty').value || 1);
+  const infill = +document.getElementById('infill').value / 100;
+  const layerH = +document.getElementById('layer-height').value;
+  const colorMult = selectedFilamentColor.specialty ? 1.15 : 1.0;
+  const density = DENSITY[material];
+  const rate = RATE[material] * colorMult;
+
+  let weightG, hours, source;
+  if (sliceResult && sliceResult.stats && sliceResult.stats.volume > 0) {
+    weightG = (sliceResult.stats.volume / 1000) * density;
+    hours = sliceResult.stats.timeSec / 3600;
+    source = 'SLICED';
+  } else {
+    const fillFrac = 0.35 + 0.65 * infill;
+    weightG = (stlVolume / 1000) * density * fillFrac;
+    const nozzle = 0.4, speed = 50;
+    hours = (stlVolume * fillFrac) / (nozzle * layerH * speed) / 3600;
+    source = 'ESTIMATED';
+  }
+
+  const materialCost = weightG * rate;
+  const machineCost = hours * 30;
+  const setupFee = 100;
+  const unit = materialCost + machineCost + setupFee;
+  const total = unit * qty;
+
+  document.getElementById('price-3d').style.display = 'block';
+  document.getElementById('total-3d').textContent = '₹' + Math.round(total).toLocaleString('en-IN');
+  document.getElementById('price-source').textContent = source;
+
+  document.getElementById('breakdown-3d').innerHTML = `
+    <div><span>${selectedFilamentColor.name} ${material} (${weightG.toFixed(1)} g)</span><span>₹${Math.round(materialCost)}</span></div>
+    <div><span>Machine (${hours.toFixed(1)} h)</span><span>₹${Math.round(machineCost)}</span></div>
+    <div><span>Setup fee</span><span>₹${setupFee}</span></div>
+    <div><span>Quantity</span><span>× ${qty}</span></div>
+  `;
+
+  const checkoutBtn = document.getElementById('checkout-3d');
+  checkoutBtn.disabled = !stlInfo || !stlInfo.fits;
+  checkoutBtn.dataset.total = total;
+  checkoutBtn.dataset.item =
+    `3D Print — ${selectedFilamentColor.name} ${material}, ${weightG.toFixed(1)}g, ${hours.toFixed(1)}h`;
+}
+
+['material','qty','infill','layer-height'].forEach(id => {
+  document.getElementById(id).addEventListener('change', updatePrice);
+});
+document.getElementById('qty').addEventListener('input', updatePrice);
+
+/* ============ STL UPLOAD ============ */
+const stlDrop = document.getElementById('stl-drop');
+const stlInput = document.getElementById('stl-input');
+stlDrop.onclick = () => stlInput.click();
+stlDrop.ondragover = e => { e.preventDefault(); stlDrop.classList.add('drag'); };
+stlDrop.ondragleave = () => stlDrop.classList.remove('drag');
+stlDrop.ondrop = e => {
+  e.preventDefault(); stlDrop.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleSTL(e.dataTransfer.files[0]);
+};
+stlInput.onchange = e => e.target.files[0] && handleSTL(e.target.files[0]);
+
+function handleSTL(file) {
+  document.getElementById('stl-filename').textContent = '📎 ' + file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const tris = parseSTL(e.target.result);
+      if (!tris.length) { alert('No triangles found in STL'); return; }
+      stlTris = tris;
+      stlVolume = computeSTLVolume(tris);
+      sliceResult = null;
+
+      let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      for (const tri of tris) for (const v of tri) {
+        if(v.x<minX)minX=v.x; if(v.x>maxX)maxX=v.x;
+        if(v.y<minY)minY=v.y; if(v.y>maxY)maxY=v.y;
+        if(v.z<minZ)minZ=v.z; if(v.z>maxZ)maxZ=v.z;
+      }
+      stlInfo = {
+        size: { x: maxX-minX, y: maxY-minY, z: maxZ-minZ },
+        min: { x: minX, y: minY, z: minZ },
+        max: { x: maxX, y: maxY, z: maxZ },
+        fits: (maxX-minX) <= 225 && (maxY-minY) <= 225 && (maxZ-minZ) <= 225
+      };
+
+      document.getElementById('stl-dims').style.display = 'flex';
+      document.getElementById('dim-x').textContent = stlInfo.size.x.toFixed(1);
+      document.getElementById('dim-y').textContent = stlInfo.size.y.toFixed(1);
+      document.getElementById('dim-z').textContent = stlInfo.size.z.toFixed(1);
+      document.getElementById('fit-status').innerHTML = stlInfo.fits
+        ? `<span class="badge ok">✓ Fits in 225³ build volume</span>`
+        : `<span class="badge err">✗ Too large — max 225×225×225 mm</span>`;
+
+      slicedPreview.setSolidMesh(tris, selectedFilamentColor.hex);
+      updatePrice();
+      triggerSlice();
+    } catch (err) { alert('STL parse error: ' + err.message); console.error(err); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function triggerSlice() {
+  if (!stlTris) return;
+  clearTimeout(sliceDebounce);
+  sliceDebounce = setTimeout(runSlice, 250);
+}
+
+function runSlice() {
+  if (!stlTris || isSlicing) return;
+  isSlicing = true;
+  slicerOverlay.classList.add('show');
+
+  requestAnimationFrame(() => setTimeout(() => {
+    try {
+      const t0 = performance.now();
+      const opts = {
+        layerHeight: +document.getElementById('layer-height').value,
+        wallCount: +document.getElementById('wall-count').value,
+        infillDensity: +document.getElementById('infill').value / 100,
+        infillPattern: document.getElementById('infill-pattern').value,
+        supportMode: document.getElementById('support-mode').value
+      };
+      const slicer = new Slicer(opts);
+      sliceResult = slicer.slice(stlTris);
+      const elapsed = performance.now() - t0;
+
+      slicedPreview.setSliced(sliceResult);
+      slicerControls.style.display = 'block';
+      slicerLegend.style.display = 'flex';
+      slicerInfo.style.display = 'block';
+      layerSlider.max = sliceResult.layerCount;
+      layerSlider.value = sliceResult.layerCount;
+      layerSlider.disabled = false;
+      slicedPreview.setClipZ(sliceResult.bounds.maxZ + 1);
+      updateLayerReadout();
+      slicerInfo.innerHTML = `
+        <div><b>${sliceResult.layerCount}</b> layers</div>
+        <div><b>${(sliceResult.stats.wallLen/1000).toFixed(1)}</b> m walls</div>
+        <div><b>${(sliceResult.stats.infillLen/1000).toFixed(1)}</b> m infill</div>
+        <div><b>${(sliceResult.stats.supportLen/1000).toFixed(1)}</b> m support</div>
+        <div><b>${(sliceResult.stats.volume/1000).toFixed(1)}</b> cm³ plastic</div>
+        <div style="color:#94a3b8;margin-top:4px">Sliced in ${elapsed.toFixed(0)} ms</div>
+      `;
+      updatePrice();
+    } catch (err) {
+      console.error('Slicing failed:', err);
+      updatePrice();
+    } finally {
+      isSlicing = false;
+      slicerOverlay.classList.remove('show');
+    }
+  }, 30));
+}
+
+layerSlider.addEventListener('input', () => {
+  if (!sliceResult) return;
+  const idx = +layerSlider.value;
+  const lh = +document.getElementById('layer-height').value;
+  const z = sliceResult.bounds.minZ + idx * lh;
+  slicedPreview.setClipZ(z + 0.001);
+  updateLayerReadout();
+});
+
+playBtn.addEventListener('click', () => {
+  if (!sliceResult) return;
+  if (slicedPreview.playing) { slicedPreview.playing = false; playBtn.textContent = '▶'; }
+  else {
+    slicedPreview.playSpeed = +document.getElementById('speed-select').value;
+    if (slicedPreview.currentZ >= slicedPreview.maxZ) slicedPreview.currentZ = slicedPreview.minZ;
+    slicedPreview.playing = true;
+    playBtn.textContent = '❚❚';
+  }
+});
+document.getElementById('speed-select').addEventListener('change', e => {
+  if (slicedPreview) slicedPreview.playSpeed = +e.target.value;
+});
+document.getElementById('view-sliced').onclick = () => {
+  slicedPreview.setMode('sliced');
+  document.getElementById('view-sliced').classList.add('active');
+  document.getElementById('view-solid').classList.remove('active');
+};
+document.getElementById('view-solid').onclick = () => {
+  slicedPreview.setMode('solid');
+  document.getElementById('view-sliced').classList.remove('active');
+  document.getElementById('view-solid').classList.add('active');
+};
+['layer-height','wall-count','infill','infill-pattern','support-mode'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    updatePrice();
+    if (stlTris) triggerSlice();
+  });
+});
+
+/* ============================================================
+   PCB FABRICATION — LionCircuits-style + REAL GERBER PREVIEW
+   ============================================================ */
+
+const pcbState = {
+  width: 50,
+  height: 40,
+  layers: 2,
+  qty: 5,
+  trace: 6,
+  drill: 0.30,
+  highDrill: false,
+  discrete: 1,
+  boardType: 'single',
+  material: 'FR4-TG135',
+  thickness: 1.6,
+  copper: 1,
+  finish: 'HASL',
+  mask: 'Green',
+  buildTime: 'standard',
+  side: 'top',
+  photoreal: true,
+  zoom: 100,
+  includeAssembly: false,
+  hasFile: false,
+  projectName: 'New PCB Project',
+  fileCount: 0,
+  gerber: null
+};
+
+const BUILD_TIMES = {
+  standard:  { mult: 1.0, lead: '4–5 working days', maxDays: 5 },
+  rush:      { mult: 1.5, lead: '3–4 working days', maxDays: 4 },
+  superrush: { mult: 2.2, lead: '2–3 working days', maxDays: 3 },
+  flash:     { mult: 3.5, lead: '1–2 working days', maxDays: 2 }
+};
+
+const MASK_COLORS = [
+  { id: 'Green', base: '#0b6b3a', dark: '#074d29', light: '#12904f', silk: '#f1f5f9' },
+  { id: 'White', base: '#e8e8e8', dark: '#c9c9c9', light: '#ffffff', silk: '#334155' },
+  { id: 'Red',   base: '#b91c1c', dark: '#8f1414', light: '#dc2626', silk: '#ffffff' },
+  { id: 'Blue',  base: '#1e3a8a', dark: '#152a63', light: '#2563eb', silk: '#ffffff' },
+  { id: 'Black', base: '#15181d', dark: '#0a0c0f', light: '#2b313b', silk: '#e5e7eb' }
+];
+
+/* ---------- helpers ---------- */
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function addWorkingDays(days) {
+  const d = new Date();
+  let added = 0;
+  while (added < days) {
+    d.setDate(d.getDate() + 1);
+    const day = d.getDay();
+    if (day !== 0 && day !== 6) added++;
+  }
+  return d;
+}
+function formatDate(d) {
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+function setSegValue(key, value) {
+  const seg = document.querySelector(`#tab-pcb .seg[data-seg="${key}"]`);
+  if (!seg) return;
+  seg.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.value === String(value));
+  });
+}
+
+/* ============================================================
+   GERBER PARSER (RS-274X)
+   ============================================================ */
+function parseGerberFile(text) {
+  const result = { lines: [], flashes: [], regions: [], bounds: null };
+  let format = { zeroLead: true, absolute: true, xInt: 2, xDec: 5, yInt: 2, yDec: 5 };
+  let unit = 'MM';
+  let apertures = {};
+  let curAperture = null;
+  let curX = 0, curY = 0;
+  let regionMode = false;
+  let currentContour = null;
+  let regionContours = [];
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  function updateBounds(x, y) {
+    if (!isFinite(x) || !isFinite(y)) return;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const unitScale = () => unit === 'IN' ? 25.4 : 1;
+
+  function parseCoord(s, isX) {
+    if (s === undefined || s === null || s === '') return null;
+    const neg = s.startsWith('-');
+    const digits = s.replace(/^[-+]/, '');
+    const intD = isX ? format.xInt : format.yInt;
+    const decD = isX ? format.xDec : format.yDec;
+    const total = intD + decD;
+    let padded;
+    if (format.zeroLead) padded = digits.padStart(total, '0');
+    else padded = digits.padEnd(total, '0');
+    let val = parseFloat(padded.slice(0, intD) + '.' + padded.slice(intD));
+    if (neg) val = -val;
+    return val * unitScale();
+  }
+
+  const str = text.replace(/\r/g, '');
+  let i = 0;
+  let tooMany = false;
+
+  while (i < str.length) {
+    while (i < str.length && /\s/.test(str[i])) i++;
+    if (i >= str.length) break;
+
+    if (str[i] === '%') {
+      const end = str.indexOf('%', i + 1);
+      if (end === -1) break;
+      const ext = str.slice(i + 1, end).replace(/\s/g, '');
+      i = end + 1;
+      if (ext.startsWith('FS')) {
+        const m = ext.match(/FS([LT])([AI])X(\d)(\d)Y(\d)(\d)/);
+        if (m) {
+          format.zeroLead = m[1] === 'L';
+          format.absolute = m[2] === 'A';
+          format.xInt = +m[3]; format.xDec = +m[4];
+          format.yInt = +m[5]; format.yDec = +m[6];
+        }
+      } else if (ext.startsWith('MO')) {
+        unit = ext.slice(2, 4) === 'IN' ? 'IN' : 'MM';
+      } else if (ext.startsWith('ADD')) {
+        const m = ext.match(/^ADD(\d+)([A-Z]+)(?:,(.*))?$/);
+        if (m) {
+          const dcode = +m[1];
+          const shape = m[2];
+          const params = m[3] ? m[3].split('X').map(Number) : [];
+          apertures[dcode] = { shape, params };
+        }
+      }
+      continue;
+    }
+
+    const star = str.indexOf('*', i);
+    if (star === -1) break;
+    let cmd = str.slice(i, star).trim();
+    i = star + 1;
+    if (!cmd) continue;
+
+    const gMatch = cmd.match(/^G(\d+)/);
+    if (gMatch) {
+      const gCode = 'G' + gMatch[1].padStart(2, '0');
+      if (gCode === 'G36') { regionMode = true; currentContour = []; }
+      else if (gCode === 'G37') {
+        regionMode = false;
+        if (currentContour && currentContour.length > 2) regionContours.push(currentContour);
+        currentContour = null;
+        if (regionContours.length) { result.regions.push(...regionContours); regionContours = []; }
+      } else if (gCode === 'G70') { unit = 'IN'; }
+      else if (gCode === 'G71') { unit = 'MM'; }
+      cmd = cmd.replace(/^G\d+/, '');
+      if (!cmd) continue;
+    }
+
+    const dSel = cmd.match(/^D(\d+)$/);
+    if (dSel && +dSel[1] >= 10) { curAperture = +dSel[1]; continue; }
+
+    const coordMatch = cmd.match(/^(?:X([-+]?\d+))?(?:Y([-+]?\d+))?(?:D(\d+))?$/);
+    if (coordMatch && (coordMatch[1] !== undefined || coordMatch[2] !== undefined)) {
+      let nx = coordMatch[1] !== undefined ? parseCoord(coordMatch[1], true) : curX;
+      let ny = coordMatch[2] !== undefined ? parseCoord(coordMatch[2], false) : curY;
+      if (!format.absolute) { nx += curX; ny += curY; }
+      const d = coordMatch[3] ? +coordMatch[3] : null;
+      const ap = curAperture ? apertures[curAperture] : null;
+      const width = ap ? (ap.params[0] || 0.15) : 0.15;
+
+      if (d === 3) {
+        if (ap) result.flashes.push({ x: nx, y: ny, shape: ap.shape, params: ap.params });
+        updateBounds(nx, ny);
+      } else if (d === 1) {
+        if (regionMode) {
+          if (!currentContour) currentContour = [];
+          if (currentContour.length === 0) currentContour.push({ x: curX, y: curY });
+          currentContour.push({ x: nx, y: ny });
+        } else {
+          if (result.lines.length < 50000) result.lines.push({ x1: curX, y1: curY, x2: nx, y2: ny, width });
+          else tooMany = true;
+        }
+        updateBounds(curX, curY);
+        updateBounds(nx, ny);
+      } else if (d === 2) {
+        if (regionMode) {
+          if (currentContour && currentContour.length > 2) regionContours.push(currentContour);
+          currentContour = [{ x: nx, y: ny }];
+        }
+      }
+      curX = nx; curY = ny;
+      continue;
+    }
+  }
+
+  if (regionContours.length) result.regions.push(...regionContours);
+  if (isFinite(minX)) result.bounds = { minX, maxX, minY, maxY };
+  if (tooMany) result.truncated = true;
+  return result;
+}
+
+/* ============================================================
+   EXCELLON DRILL PARSER
+   ============================================================ */
+function parseExcellon(text) {
+  const result = { holes: [], bounds: null };
+  const lines = text.replace(/\r/g, '').split('\n');
+  let unit = 'MM';
+  let format = { int: 2, dec: 4 };
+  let tools = {};
+  let curTool = null;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+  for (const line of lines) {
+    const l = line.trim();
+    if (!l) continue;
+
+    const fmtMatch = l.match(/;?FILE_FORMAT=(\d+):(\d+)/);
+    if (fmtMatch) { format.int = +fmtMatch[1]; format.dec = +fmtMatch[2]; continue; }
+
+    if (/METRIC/.test(l)) { unit = 'MM'; continue; }
+    if (/INCH/.test(l)) { unit = 'IN'; continue; }
+
+    const tDef = l.match(/^T(\d+)C([\d.]+)/);
+    if (tDef) { tools[+tDef[1]] = { diameter: parseFloat(tDef[2]) }; continue; }
+
+    const tSel = l.match(/^T(\d+)$/);
+    if (tSel) { curTool = +tSel[1]; continue; }
+
+    const coord = l.match(/^X([-+]?\d+)Y([-+]?\d+)/);
+    if (coord) {
+      const div = Math.pow(10, format.dec);
+      let x = parseInt(coord[1], 10) / div;
+      let y = parseInt(coord[2], 10) / div;
+      if (unit === 'IN') { x *= 25.4; y *= 25.4; }
+      const diameter = (curTool && tools[curTool]) ? tools[curTool].diameter : 0.3;
+      result.holes.push({ x, y, diameter });
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (isFinite(minX)) result.bounds = { minX, maxX, minY, maxY };
+  return result;
+}
+
+/* ============================================================
+   LAYER TYPE DETECTION
+   ============================================================ */
+function detectLayerType(filename) {
+  const base = filename.toLowerCase().split(/[\/\\]/).pop();
+  if (/\.gtl$/.test(base)) return 'topCopper';
+  if (/\.gbl$/.test(base)) return 'bottomCopper';
+  if (/\.gts$/.test(base)) return 'topMask';
+  if (/\.gbs$/.test(base)) return 'bottomMask';
+  if (/\.gto$/.test(base)) return 'topSilk';
+  if (/\.gbo$/.test(base)) return 'bottomSilk';
+  if (/\.gtp$/.test(base)) return 'topPaste';
+  if (/\.gbp$/.test(base)) return 'bottomPaste';
+  if (/\.gko$/.test(base) || /\.gm1$/.test(base)) return 'outline';
+  if (/\.drl$/.test(base) || /\.xln$/.test(base) || /\.exc$/.test(base)) return 'drill';
+  if (/\.g\d+$/.test(base)) return 'inner';
+  if (/-f\.cu\./.test(base)) return 'topCopper';
+  if (/-b\.cu\./.test(base)) return 'bottomCopper';
+  if (/-f\.mask\./.test(base)) return 'topMask';
+  if (/-b\.mask\./.test(base)) return 'bottomMask';
+  if (/-f\.silk/.test(base) || /-f\.sst/.test(base)) return 'topSilk';
+  if (/-b\.silk/.test(base) || /-b\.sst/.test(base)) return 'bottomSilk';
+  if (/-f\.paste\./.test(base)) return 'topPaste';
+  if (/-b\.paste\./.test(base)) return 'bottomPaste';
+  if (/-edge\.cuts/.test(base)) return 'outline';
+  if (/top.*copper|copper.*top/.test(base)) return 'topCopper';
+  if (/bot.*copper|copper.*bot|bottom.*copper/.test(base)) return 'bottomCopper';
+  if (/top.*silk|silk.*top/.test(base)) return 'topSilk';
+  if (/bot.*silk|silk.*bot|bottom.*silk/.test(base)) return 'bottomSilk';
+  if (/top.*mask|mask.*top/.test(base)) return 'topMask';
+  if (/bot.*mask|mask.*bot|bottom.*mask/.test(base)) return 'bottomMask';
+  if (/outline|edge.*cut/.test(base)) return 'outline';
+  if (/drill/.test(base)) return 'drill';
+  return null;
+}
+
+/* ============================================================
+   PCB PRICING
+   ============================================================ */
+function calcPCBCost() {
+  const area = (pcbState.width * pcbState.height) / 100;
+  const LAYER_RATE = { 2: 2.5, 4: 5, 6: 9 };
+  const LAYER_FLOOR = { 2: 100, 4: 200, 6: 400 };
+  let perUnit = Math.max(area * LAYER_RATE[pcbState.layers], LAYER_FLOOR[pcbState.layers]);
+
+  let mult = 1;
+  if (pcbState.trace === 4) mult *= 1.25;
+  if (pcbState.drill === 0.25) mult *= 1.15;
+  else if (pcbState.drill === 0.20) mult *= 1.30;
+  if (pcbState.highDrill) mult *= 1.10;
+  if (pcbState.discrete > 1) mult *= 1 + 0.08 * (pcbState.discrete - 1);
+  if (pcbState.boardType === 'panel-customer') mult *= 1.05;
+  if (pcbState.boardType === 'panel-lc') mult *= 1.20;
+  mult *= { 'FR4-TG135': 1, 'FR4-TG155': 1.10, 'FR4-TG175': 1.20 }[pcbState.material];
+  mult *= { 0.2: 0.85, 0.4: 0.9, 0.6: 0.95, 0.8: 1.0, 1.0: 1.0, 1.2: 1.05, 1.6: 1.10, 2.0: 1.20, 2.4: 1.35 }[pcbState.thickness];
+  mult *= { 1: 1, 2: 1.4, 3: 1.8 }[pcbState.copper];
+  mult *= { 'HASL': 1, 'Lead-free HASL': 1.10, 'ENIG': 1.35 }[pcbState.finish];
+  perUnit *= mult;
+
+  let qf = 1;
+  if (pcbState.qty >= 100) qf = 0.55;
+  else if (pcbState.qty >= 50) qf = 0.70;
+  else if (pcbState.qty >= 10) qf = 0.85;
+  perUnit *= qf;
+
+  const bt = BUILD_TIMES[pcbState.buildTime];
+  perUnit *= bt.mult;
+
+  const fab = Math.round(perUnit * pcbState.qty) + 300;
+  const assembly = pcbState.includeAssembly ? 400 + 60 * pcbState.qty : 0;
+  return { fab, assembly, total: fab + assembly };
+}
+
+/* ============================================================
+   PCB UI UPDATE
+   ============================================================ */
+function updatePCB() {
+  if (pcbState.qty < 5) pcbState.qty = 5;
+  if (pcbState.width < 1) pcbState.width = 1;
+  if (pcbState.height < 1) pcbState.height = 1;
+
+  const sideLabel = pcbState.side === 'top' ? 'Top' : 'Bottom';
+  document.getElementById('pcb-preview-dims').textContent =
+    `${pcbState.width.toFixed(2)} × ${pcbState.height.toFixed(2)} MM · ${sideLabel}`;
+
+  const hasGerber = pcbState.gerber && pcbState.gerber.hasData;
+  document.getElementById('pcb-colour-note').textContent = hasGerber
+    ? `Actual Gerber data · ${pcbState.mask} mask · ${sideLabel} layers`
+    : `Colour preview · ${pcbState.mask} · Finish preview unavailable until layer artwork is ready`;
+
+  const c = calcPCBCost();
+  document.getElementById('pcb-fab-cost').textContent = '₹' + c.fab.toFixed(2);
+
+  const asmRow = document.getElementById('pcb-assembly-row');
+  if (c.assembly > 0) {
+    asmRow.style.display = 'flex';
+    document.getElementById('pcb-assembly-cost').textContent = '₹' + c.assembly.toFixed(2);
+  } else {
+    asmRow.style.display = 'none';
+  }
+
+  const bt = BUILD_TIMES[pcbState.buildTime];
+  document.getElementById('pcb-lead-label').textContent = bt.lead;
+  document.getElementById('pcb-total-lead').textContent = bt.lead;
+  document.getElementById('pcb-dispatch').textContent = formatDate(addWorkingDays(bt.maxDays));
+
+  document.getElementById('pcb-subtotal').textContent = '₹' + c.total.toFixed(2);
+
+  const btn = document.getElementById('checkout-pcb');
+  btn.dataset.total = c.total;
+  btn.dataset.item = `PCB — ${pcbState.width}×${pcbState.height}mm, ${pcbState.layers} layers, qty ${pcbState.qty}`;
+  btn.disabled = !(pcbState.width >= 1 && pcbState.height >= 1 && pcbState.qty >= 5);
+
+  drawBoardPreview();
+  if (isFullPreviewOpen()) renderFullPreview();
+}
+
+/* ============================================================
+   PREVIEW DISPATCHER
+   ============================================================ */
+function drawBoardPreview() {
+  const stage = document.getElementById('pcb-preview-stage');
+  const canvas = document.getElementById('pcb-preview-canvas');
+  if (!stage || !canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = stage.clientWidth || 600;
+  const cssH = stage.clientHeight || 380;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  drawBackdrop(ctx, cssW, cssH);
+
+  if (pcbState.gerber && pcbState.gerber.hasData) {
+    drawActualPCB(ctx, cssW, cssH);
+  } else {
+    drawDemoPCB(ctx, cssW, cssH);
+  }
+}
+
+function drawBackdrop(ctx, cssW, cssH) {
+  const bg = ctx.createRadialGradient(cssW / 2, cssH / 2, 20, cssW / 2, cssH / 2, Math.max(cssW, cssH) * 0.8);
+  bg.addColorStop(0, '#16233b');
+  bg.addColorStop(1, '#060a12');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, cssW, cssH);
+}
+
+/* ============================================================
+   DEMO RENDERER
+   ============================================================ */
+function drawDemoPCB(ctx, cssW, cssH) {
+  const w = Math.max(1, pcbState.width);
+  const h = Math.max(1, pcbState.height);
+  const aspect = w / h;
+  const zoom = pcbState.zoom / 100;
+  const padX = 48, padY = 48;
+  let bw = (cssW - padX * 2) * zoom;
+  let bh = (cssH - padY * 2) * zoom;
+  if (bw / bh > aspect) bw = bh * aspect; else bh = bw / aspect;
+  if (bw > cssW * 4) { bw = cssW * 4; bh = bw / aspect; }
+  const bx = (cssW - bw) / 2;
+  const by = (cssH - bh) / 2;
+
+  const mc = MASK_COLORS.find(m => m.id === pcbState.mask) || MASK_COLORS[0];
+  const isBottom = pcbState.side === 'bottom';
+  const seed = hashStr(pcbState.projectName || 'PCB') + pcbState.layers * 7919 + (isBottom ? 13 : 0);
+  const rnd = mulberry32(seed);
+  const radius = Math.min(bw, bh) * 0.045;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 12;
+  roundRect(ctx, bx, by, bw, bh, radius);
+  const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+  grad.addColorStop(0, isBottom ? mc.dark : mc.light);
+  grad.addColorStop(0.5, mc.base);
+  grad.addColorStop(1, mc.dark);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, bx, by, bw, bh, radius);
+  ctx.clip();
+
+  ctx.globalAlpha = 0.07;
+  ctx.fillStyle = '#ffffff';
+  const lines = 14;
+  for (let i = 1; i < lines; i++) {
+    const yy = by + (i / lines) * bh;
+    ctx.fillRect(bx, yy, bw, 1);
+  }
+  ctx.globalAlpha = 1;
+
+  const copper = pcbState.finish === 'ENIG' ? '#e8c15a' : '#c98a3c';
+  const copperDim = pcbState.finish === 'ENIG' ? '#c9a24a' : '#a06b2c';
+
+  const traceCount = Math.max(16, Math.round(30 * (pcbState.layers / 2)));
+  ctx.lineCap = 'round';
+  for (let i = 0; i < traceCount; i++) {
+    const x1 = bx + rnd() * bw, y1 = by + rnd() * bh;
+    const x2 = bx + rnd() * bw, y2 = by + rnd() * bh;
+    const midX = x1 + (rnd() - 0.5) * bw * 0.35;
+    const midY = y1 + (rnd() - 0.5) * bh * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(midX, y1);
+    ctx.lineTo(midX, midY);
+    ctx.lineTo(x2, midY);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = rnd() > 0.5 ? copper : copperDim;
+    ctx.lineWidth = Math.max(1, Math.min(bw, bh) * (0.004 + rnd() * 0.008));
+    ctx.globalAlpha = 0.85;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  const padCount = Math.round(26 + 14 * (pcbState.layers / 2));
+  for (let i = 0; i < padCount; i++) {
+    const px = bx + rnd() * bw, py = by + rnd() * bh;
+    const r = Math.max(2, Math.min(bw, bh) * (0.008 + rnd() * 0.012));
+    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = copper; ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, r * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = '#05080f'; ctx.fill();
+  }
+
+  ctx.strokeStyle = mc.silk;
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = Math.max(1, Math.min(bw, bh) * 0.006);
+  for (let i = 0; i < 9; i++) {
+    const sx = bx + rnd() * bw * 0.88;
+    const sy = by + rnd() * bh * 0.88;
+    const sw = bw * (0.05 + rnd() * 0.1);
+    const sh = bh * (0.03 + rnd() * 0.06);
+    ctx.strokeRect(sx, sy, sw, sh);
+  }
+
+  ctx.fillStyle = mc.silk;
+  ctx.globalAlpha = 0.92;
+  ctx.font = `700 ${Math.max(8, Math.min(bw, bh) * 0.055)}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText((pcbState.projectName || 'PCB').slice(0, 20).toUpperCase(), bx + bw * 0.06, by + bh * 0.12);
+
+  const hr = Math.max(3, Math.min(bw, bh) * 0.032);
+  [[bx + hr * 2, by + hr * 2], [bx + bw - hr * 2, by + hr * 2],
+   [bx + hr * 2, by + bh - hr * 2], [bx + bw - hr * 2, by + bh - hr * 2]].forEach(([hx, hy]) => {
+    ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+    ctx.fillStyle = '#05080f'; ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, hy, hr * 1.4, 0, Math.PI * 2);
+    ctx.strokeStyle = copper; ctx.lineWidth = Math.max(1, hr * 0.35); ctx.stroke();
+  });
+
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, bx, by, bw, bh, radius);
+  ctx.strokeStyle = pcbState.finish === 'ENIG' ? 'rgba(232,193,90,0.9)' : 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  if (pcbState.photoreal) {
+    ctx.save();
+    roundRect(ctx, bx, by, bw, bh, radius);
+    ctx.clip();
+    const g = ctx.createLinearGradient(bx, by, bx + bw * 0.7, by + bh);
+    g.addColorStop(0, 'rgba(255,255,255,0.18)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+   ACTUAL GERBER RENDERER
+   ============================================================ */
+function drawActualPCB(ctx, cssW, cssH) {
+  const g = pcbState.gerber;
+  const side = pcbState.side;
+  const isBottom = side === 'bottom';
+
+  const copper = isBottom ? g.bottomCopper : g.topCopper;
+  const silk = isBottom ? g.bottomSilk : g.topSilk;
+  const outline = g.outline;
+  const drill = g.drill;
+
+  let bounds = (outline && outline.bounds) ? outline.bounds : g.bounds;
+  if (!bounds) return;
+
+  const bw = bounds.maxX - bounds.minX;
+  const bh = bounds.maxY - bounds.minY;
+  if (bw <= 0 || bh <= 0) return;
+
+  const zoom = pcbState.zoom / 100;
+  const pad = Math.max(bw, bh) * 0.08;
+  const availW = cssW - 40;
+  const availH = cssH - 40;
+  const scale = Math.min(availW / (bw + pad * 2), availH / (bh + pad * 2)) * zoom;
+
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+  const toScreen = (x, y) => [
+    cssW / 2 + (x - cx) * scale,
+    cssH / 2 - (y - cy) * scale
+  ];
+
+  const mc = MASK_COLORS.find(m => m.id === pcbState.mask) || MASK_COLORS[0];
+
+  ctx.save();
+  if (isBottom) {
+    ctx.translate(cssW, 0);
+    ctx.scale(-1, 1);
+  }
+
+  const [bx1, by1] = toScreen(bounds.minX, bounds.maxY);
+  const [bx2, by2] = toScreen(bounds.maxX, bounds.minY);
+  const boardX = Math.min(bx1, bx2);
+  const boardY = Math.min(by1, by2);
+  const boardW = Math.abs(bx2 - bx1);
+  const boardH = Math.abs(by2 - by1);
+  const radius = Math.min(boardW, boardH) * 0.04;
+
+  // 1. Board background
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 12;
+  roundRect(ctx, boardX, boardY, boardW, boardH, radius);
+  const grad = ctx.createLinearGradient(boardX, boardY, boardX + boardW, boardY + boardH);
+  grad.addColorStop(0, isBottom ? mc.dark : mc.light);
+  grad.addColorStop(0.5, mc.base);
+  grad.addColorStop(1, mc.dark);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  // 2. Clip to board + draw layers
+  ctx.save();
+  roundRect(ctx, boardX, boardY, boardW, boardH, radius);
+  ctx.clip();
+
+  const copperColor = pcbState.finish === 'ENIG' ? '#e8c15a' : '#c98a3c';
+  if (copper) drawGerberLayer(ctx, copper, toScreen, scale, copperColor, 1);
+  if (silk) drawGerberLayer(ctx, silk, toScreen, scale, mc.silk, 1);
+
+  // 3. Drill holes
+  if (drill && drill.holes) {
+    ctx.fillStyle = '#05080f';
+    for (const h of drill.holes) {
+      const [sx, sy] = toScreen(h.x, h.y);
+      const r = Math.max(1, h.diameter * scale / 2);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+
+  // 4. Outline stroke
+  ctx.save();
+  roundRect(ctx, boardX, boardY, boardW, boardH, radius);
+  ctx.strokeStyle = pcbState.finish === 'ENIG' ? 'rgba(232,193,90,0.9)' : 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Gloss
+  if (pcbState.photoreal) {
+    ctx.save();
+    roundRect(ctx, boardX, boardY, boardW, boardH, radius);
+    ctx.clip();
+    const g2 = ctx.createLinearGradient(boardX, boardY, boardX + boardW * 0.7, boardY + boardH);
+    g2.addColorStop(0, 'rgba(255,255,255,0.18)');
+    g2.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+    g2.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(boardX, boardY, boardW, boardH);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawGerberLayer(ctx, layer, toScreen, scale, color, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha || 1;
+
+  if (layer.regions && layer.regions.length) {
+    ctx.fillStyle = color;
+    for (const region of layer.regions) {
+      if (!region || region.length < 3) continue;
+      ctx.beginPath();
+      region.forEach((p, i) => {
+        const [sx, sy] = toScreen(p.x, p.y);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  if (layer.lines && layer.lines.length) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const byWidth = new Map();
+    for (const l of layer.lines) {
+      const w = Math.round(l.width * 100) / 100;
+      if (!byWidth.has(w)) byWidth.set(w, []);
+      byWidth.get(w).push(l);
+    }
+    for (const [w, lines] of byWidth) {
+      ctx.beginPath();
+      for (const l of lines) {
+        const [sx1, sy1] = toScreen(l.x1, l.y1);
+        const [sx2, sy2] = toScreen(l.x2, l.y2);
+        ctx.moveTo(sx1, sy1);
+        ctx.lineTo(sx2, sy2);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1, w * scale);
+      ctx.stroke();
+    }
+  }
+
+  if (layer.flashes && layer.flashes.length) {
+    ctx.fillStyle = color;
+    for (const f of layer.flashes) {
+      const [sx, sy] = toScreen(f.x, f.y);
+      drawFlash(ctx, sx, sy, f, scale);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawFlash(ctx, sx, sy, f, scale) {
+  if (f.shape === 'C') {
+    const r = Math.max(1, (f.params[0] || 0.5) * scale / 2);
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (f.shape === 'R') {
+    const w = Math.max(1, (f.params[0] || 0.5) * scale);
+    const h = Math.max(1, (f.params[1] || f.params[0] || 0.5) * scale);
+    ctx.fillRect(sx - w / 2, sy - h / 2, w, h);
+  } else if (f.shape === 'O') {
+    const w = Math.max(1, (f.params[0] || 0.5) * scale);
+    const h = Math.max(1, (f.params[1] || f.params[0] || 0.5) * scale);
+    const r = Math.min(w, h) / 2;
+    roundRect(ctx, sx - w / 2, sy - h / 2, w, h, r);
+    ctx.fill();
+  } else if (f.shape === 'P') {
+    const r = Math.max(1, (f.params[0] || 0.5) * scale / 2);
+    const n = Math.max(3, Math.round(f.params[1] || 6));
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+      const px = sx + r * Math.cos(a);
+      const py = sy + r * Math.sin(a);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/* ============================================================
+   FULL PREVIEW MODAL
+   ============================================================ */
+function isFullPreviewOpen() {
+  const m = document.getElementById('full-preview-modal');
+  return m && m.classList.contains('open');
+}
+
+function openFullPreview() {
+  document.getElementById('full-preview-modal').classList.add('open');
+  renderFullPreview();
+}
+
+function closeFullPreview() {
+  document.getElementById('full-preview-modal').classList.remove('open');
+}
+
+function renderFullPreview() {
+  const topCanvas = document.getElementById('full-preview-top');
+  const bottomCanvas = document.getElementById('full-preview-bottom');
+  if (!topCanvas || !bottomCanvas) return;
+
+  renderPCBToCanvas(topCanvas, 'top');
+  renderPCBToCanvas(bottomCanvas, 'bottom');
+
+  const sideNote = pcbState.gerber && pcbState.gerber.hasData
+    ? 'Actual Gerber layers'
+    : 'Demo artwork';
+  const info = document.getElementById('full-preview-info');
+  if (info) {
+    info.innerHTML =
+      `<b>${pcbState.width.toFixed(2)} × ${pcbState.height.toFixed(2)} mm</b> · ` +
+      `<b>${pcbState.layers}</b> layers · <b>${pcbState.mask}</b> mask · ` +
+      `<b>${pcbState.finish}</b> finish · ${sideNote}`;
+  }
+}
+
+function renderPCBToCanvas(canvas, side) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const cssW = rect.width || 400;
+  const cssH = rect.height || 340;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  drawBackdrop(ctx, cssW, cssH);
+
+  const savedSide = pcbState.side;
+  const savedZoom = pcbState.zoom;
+  pcbState.side = side;
+  pcbState.zoom = 100;
+
+  if (pcbState.gerber && pcbState.gerber.hasData) {
+    drawActualPCB(ctx, cssW, cssH);
+  } else {
+    drawDemoPCB(ctx, cssW, cssH);
+  }
+
+  pcbState.side = savedSide;
+  pcbState.zoom = savedZoom;
+}
+
+document.getElementById('pcb-full-preview').onclick = openFullPreview;
+document.getElementById('close-full-preview').onclick = closeFullPreview;
+document.getElementById('full-preview-modal').onclick = e => {
+  if (e.target.id === 'full-preview-modal') closeFullPreview();
+};
+
+/* ---------- seg controls ---------- */
+document.querySelectorAll('#tab-pcb .seg[data-seg]').forEach(seg => {
+  const key = seg.dataset.seg;
+  seg.querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => {
+      seg.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.value;
+      switch (key) {
+        case 'layers':    pcbState.layers = +v; break;
+        case 'trace':     pcbState.trace = +v; break;
+        case 'drill':     pcbState.drill = +v; break;
+        case 'highdrill': pcbState.highDrill = (v === 'yes'); break;
+        case 'discrete':  pcbState.discrete = +v; break;
+        case 'boardtype': pcbState.boardType = v; break;
+        case 'material':  pcbState.material = v; break;
+        case 'thickness': pcbState.thickness = +v; break;
+        case 'copper':    pcbState.copper = +v; break;
+        case 'finish':    pcbState.finish = v; break;
+        case 'buildtime': pcbState.buildTime = v; break;
+      }
+      updatePCB();
+    };
+  });
+});
+
+/* ---------- numeric inputs ---------- */
+document.getElementById('pcb-qty').addEventListener('input', e => {
+  const v = parseInt(e.target.value, 10);
+  if (isFinite(v)) { pcbState.qty = Math.min(500, Math.max(5, v)); updatePCB(); }
+});
+document.getElementById('pcb-qty').addEventListener('change', e => { e.target.value = pcbState.qty; });
+document.getElementById('pcb-width').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  if (isFinite(v)) { pcbState.width = Math.min(500, Math.max(1, v)); updatePCB(); }
+});
+document.getElementById('pcb-width').addEventListener('change', e => { e.target.value = pcbState.width; });
+document.getElementById('pcb-height').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  if (isFinite(v)) { pcbState.height = Math.min(500, Math.max(1, v)); updatePCB(); }
+});
+document.getElementById('pcb-height').addEventListener('change', e => { e.target.value = pcbState.height; });
+
+/* ---------- side toggle / photoreal / zoom ---------- */
+document.querySelectorAll('#pcb-side-toggle button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#pcb-side-toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pcbState.side = btn.dataset.side;
+    updatePCB();
+  };
+});
+document.getElementById('pcb-photoreal').addEventListener('change', e => {
+  pcbState.photoreal = e.target.checked;
+  drawBoardPreview();
+  if (isFullPreviewOpen()) renderFullPreview();
+});
+document.getElementById('pcb-zoom').addEventListener('input', e => {
+  pcbState.zoom = +e.target.value;
+  document.getElementById('pcb-zoom-val').textContent = pcbState.zoom + '%';
+  drawBoardPreview();
+});
+
+/* ---------- mask swatches ---------- */
+const maskContainer = document.getElementById('pcb-mask-swatches');
+MASK_COLORS.forEach(m => {
+  const el = document.createElement('button');
+  el.className = 'mask-swatch' + (m.id === pcbState.mask ? ' active' : '');
+  el.innerHTML = `<span class="mask-chip" style="background:${m.base}"></span><span class="mask-name">${m.id}</span>`;
+  el.title = m.id;
+  el.onclick = () => {
+    document.querySelectorAll('.mask-swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    pcbState.mask = m.id;
+    updatePCB();
+    if (isFullPreviewOpen()) renderFullPreview();
+  };
+  maskContainer.appendChild(el);
+});
+
+/* ---------- preview actions ---------- */
+document.getElementById('pcb-download-image').onclick = () => {
+  const canvas = document.getElementById('pcb-preview-canvas');
+  const a = document.createElement('a');
+  a.download = (pcbState.projectName || 'pcb') + '-' + pcbState.side + '.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+};
+document.getElementById('pcb-board-spec').onclick = () => toast('Board specification exported (demo)');
+document.getElementById('pcb-stackup-pdf').onclick = () => toast('Stackup PDF generated (demo)');
+
+/* ---------- assembly ---------- */
+document.getElementById('pcb-include-assembly').addEventListener('change', e => {
+  pcbState.includeAssembly = e.target.checked;
+  updatePCB();
+});
+const bomDrop = document.getElementById('bom-drop');
+const bomInput = document.getElementById('bom-input');
+bomDrop.onclick = () => bomInput.click();
+bomDrop.ondragover = e => { e.preventDefault(); bomDrop.classList.add('drag'); };
+bomDrop.ondragleave = () => bomDrop.classList.remove('drag');
+bomDrop.ondrop = e => {
+  e.preventDefault(); bomDrop.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleBOM(e.dataTransfer.files[0]);
+};
+bomInput.onchange = e => e.target.files[0] && handleBOM(e.target.files[0]);
+function handleBOM(file) {
+  document.getElementById('bom-filename').textContent = '📎 ' + file.name;
+  document.getElementById('pcb-include-assembly').checked = true;
+  pcbState.includeAssembly = true;
+  updatePCB();
+}
+
+/* ============================================================
+   GERBER UPLOAD + REAL PARSING
+   ============================================================ */
+const gerberDrop = document.getElementById('gerber-drop');
+const gerberInput = document.getElementById('gerber-input');
+
+gerberDrop.onclick = e => { if (e.target !== gerberInput) gerberInput.click(); };
+gerberDrop.ondragover = e => { e.preventDefault(); gerberDrop.classList.add('drag'); };
+gerberDrop.ondragleave = () => gerberDrop.classList.remove('drag');
+gerberDrop.ondrop = e => {
+  e.preventDefault(); gerberDrop.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleGerber(e.dataTransfer.files[0]);
+};
+gerberInput.onchange = e => { if (e.target.files[0]) handleGerber(e.target.files[0]); };
+
+document.getElementById('gerber-replace-btn').onclick = () => {
+  document.getElementById('gerber-info').style.display = 'none';
+  document.getElementById('gerber-drop').style.display = '';
+  document.getElementById('gerber-filename').textContent = '';
+  document.getElementById('gerber-input').value = '';
+  document.getElementById('gerber-input').click();
+};
+
+document.getElementById('gerber-project-name').addEventListener('input', e => {
+  pcbState.projectName = e.target.value || 'PCB';
+  drawBoardPreview();
+  updatePCB();
+});
+
+function extractGerberProjectName(filename) {
+  let name = filename.split(/[\/\\]/).pop();
+  name = name.replace(/\.(zip|rar|7z|gbr|ger)$/i, '');
+  const m1 = name.match(/^(.+?)_Gerber_/i);
+  if (m1) return m1[1];
+  const m2 = name.match(/^Gerber_(.+?)_\d{6,}/i);
+  if (m2) return m2[1];
+  const m3 = name.match(/^(.+?)_Gerber$/i);
+  if (m3) return m3[1];
+  return name;
+}
+
+function renderGerberLayers(layers) {
+  const container = document.getElementById('gerber-layers');
+  const innerCount = layers.innerLayers ? layers.innerLayers.length : 0;
+  const badges = [
+    { label: 'Top Cu', present: layers.topCopper },
+    { label: 'Bottom Cu', present: layers.bottomCopper }
+  ];
+  if (innerCount > 0) badges.push({ label: `Inner Cu (${innerCount})`, present: true });
+  badges.push(
+    { label: 'Silk', present: layers.topSilk || layers.bottomSilk },
+    { label: 'Mask', present: layers.topMask || layers.bottomMask },
+    { label: 'Outline', present: layers.outline },
+    { label: 'Drill', present: layers.drill }
+  );
+  container.innerHTML = badges.map(b =>
+    `<span class="gerber-layer ${b.present ? 'present' : 'absent'}">${b.label}</span>`
+  ).join('');
+}
+
+async function handleGerber(file) {
+  const projectName = extractGerberProjectName(file.name);
+  pcbState.hasFile = true;
+  pcbState.projectName = projectName;
+
+  const gerberData = {
+    topCopper: null, bottomCopper: null,
+    topSilk: null, bottomSilk: null,
+    topMask: null, bottomMask: null,
+    topPaste: null, bottomPaste: null,
+    outline: null, drill: null,
+    innerLayers: [],
+    bounds: null,
+    hasData: false
+  };
+
+  let files = [];
+  let zipOk = false;
+
+  try {
+    if (typeof JSZip !== 'undefined' && /\.zip$/i.test(file.name)) {
+      const buf = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(buf);
+      const entries = [];
+      zip.forEach((path, f) => { if (!f.dir) entries.push(path); });
+      files = entries;
+
+      for (const path of entries) {
+        const type = detectLayerType(path);
+        if (!type) continue;
+        try {
+          const content = await zip.file(path).async('string');
+          if (type === 'drill') gerberData.drill = parseExcellon(content);
+          else if (type === 'inner') gerberData.innerLayers.push(parseGerberFile(content));
+          else gerberData[type] = parseGerberFile(content);
+        } catch (e) { console.warn('Parse error:', path, e); }
+      }
+      zipOk = true;
+    } else {
+      const type = detectLayerType(file.name);
+      if (type) {
+        const content = await file.text();
+        if (type === 'drill') gerberData.drill = parseExcellon(content);
+        else if (type !== 'inner') gerberData[type] = parseGerberFile(content);
+        files = [file.name];
+        zipOk = true;
+      }
+    }
+  } catch (err) {
+    console.warn('ZIP / file parse failed:', err);
+  }
+
+  const boundsList = [];
+  for (const k of ['topCopper','bottomCopper','topSilk','bottomSilk','topMask','bottomMask','outline','drill']) {
+    if (gerberData[k] && gerberData[k].bounds) boundsList.push(gerberData[k].bounds);
+  }
+  if (boundsList.length) {
+    gerberData.bounds = {
+      minX: Math.min(...boundsList.map(b => b.minX)),
+      minY: Math.min(...boundsList.map(b => b.minY)),
+      maxX: Math.max(...boundsList.map(b => b.maxX)),
+      maxY: Math.max(...boundsList.map(b => b.maxY))
+    };
+  }
+  gerberData.hasData = !!(gerberData.topCopper || gerberData.bottomCopper || gerberData.outline);
+
+  pcbState.gerber = gerberData;
+
+  if (gerberData.outline && gerberData.outline.bounds) {
+    const ob = gerberData.outline.bounds;
+    pcbState.width = Math.round((ob.maxX - ob.minX) * 100) / 100;
+    pcbState.height = Math.round((ob.maxY - ob.minY) * 100) / 100;
+    document.getElementById('pcb-width').value = pcbState.width;
+    document.getElementById('pcb-height').value = pcbState.height;
+  } else if (gerberData.bounds) {
+    const gb = gerberData.bounds;
+    pcbState.width = Math.round((gb.maxX - gb.minX) * 100) / 100;
+    pcbState.height = Math.round((gb.maxY - gb.minY) * 100) / 100;
+    document.getElementById('pcb-width').value = pcbState.width;
+    document.getElementById('pcb-height').value = pcbState.height;
+  }
+
+  document.getElementById('gerber-filename').textContent = '📎 ' + file.name;
+  document.getElementById('gerber-drop').style.display = 'none';
+  document.getElementById('gerber-info').style.display = 'block';
+  document.getElementById('gerber-project-name').value = projectName;
+  document.getElementById('project-file-name').textContent = file.name;
+
+  if (zipOk && files.length > 1) {
+    document.getElementById('gerber-file-count').textContent =
+      `${files.length} files · Gerber project loaded`;
+  } else if (files.length === 1) {
+    document.getElementById('gerber-file-count').textContent = `1 file · ${file.name}`;
+  } else {
+    document.getElementById('gerber-file-count').textContent = 'Could not read file contents';
+  }
+
+  const layers = {
+    topCopper: !!gerberData.topCopper,
+    bottomCopper: !!gerberData.bottomCopper,
+    topSilk: !!gerberData.topSilk,
+    bottomSilk: !!gerberData.bottomSilk,
+    topMask: !!gerberData.topMask,
+    bottomMask: !!gerberData.bottomMask,
+    topPaste: !!gerberData.topPaste,
+    bottomPaste: !!gerberData.bottomPaste,
+    outline: !!gerberData.outline,
+    drill: !!gerberData.drill,
+    innerLayers: gerberData.innerLayers
+  };
+  renderGerberLayers(layers);
+
+  const totalLayers = (layers.topCopper ? 1 : 0)
+                    + (layers.bottomCopper ? 1 : 0)
+                    + layers.innerLayers.length;
+  if ([2, 4, 6].includes(totalLayers)) {
+    pcbState.layers = totalLayers;
+    setSegValue('layers', totalLayers);
+  }
+
+  updatePCB();
+  if (isFullPreviewOpen()) renderFullPreview();
+}
+
+/* ============ DXF PARSER ============ */
+function extractDXFPairs(text) {
+  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const pairs = [];
+  let i = 0;
+  while (i < lines.length - 1) {
+    const codeRaw = lines[i].trim();
+    if (codeRaw === '' || !/^-?\d+$/.test(codeRaw)) { i++; continue; }
+    const value = lines[i + 1] !== undefined ? lines[i + 1].trim() : '';
+    pairs.push([codeRaw, value]);
+    i += 2;
+  }
+  return pairs;
+}
+function parseDXF(text) {
+  const pairs = extractDXFPairs(text);
+  const segments = [], circles = [];
+  const entityCounts = {};
+  let totalLen = 0;
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  const updateBBox = (x, y) => {
+    if (!isFinite(x) || !isFinite(y)) return;
+    if (x<minX)minX=x; if(x>maxX)maxX=x;
+    if (y<minY)minY=y; if(y>maxY)maxY=y;
+  };
+  let polylinePts = null, polylineClosed = false;
+  const flushPolyline = () => {
+    if (polylinePts && polylinePts.length > 1) {
+      for (let j = 0; j < polylinePts.length - 1; j++) {
+        const a = polylinePts[j], b = polylinePts[j+1];
+        totalLen += Math.hypot(b.x - a.x, b.y - a.y);
+        segments.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+        updateBBox(a.x, a.y); updateBBox(b.x, b.y);
+      }
+      if (polylineClosed && polylinePts.length >= 3) {
+        const first = polylinePts[0], last = polylinePts[polylinePts.length-1];
+        totalLen += Math.hypot(first.x - last.x, first.y - last.y);
+        segments.push({ x1: last.x, y1: last.y, x2: first.x, y2: first.y });
+      }
+    }
+    polylinePts = null; polylineClosed = false;
+  };
+  let inEntities = false, sawAnySection = false, i = 0;
+  while (i < pairs.length) {
+    const [code, val] = pairs[i];
+    if (code !== '0') { i++; continue; }
+    const entity = val.toUpperCase();
+    if (entity === 'SECTION') {
+      sawAnySection = true;
+      if (pairs[i+1] && pairs[i+1][0] === '2') {
+        inEntities = pairs[i+1][1].toUpperCase() === 'ENTITIES';
+        i += 2;
+      } else { inEntities = false; i++; }
+      continue;
+    }
+    if (entity === 'ENDSEC') { inEntities = false; i++; continue; }
+    if (entity === 'EOF') break;
+    if (sawAnySection && !inEntities) { i++; continue; }
+    if (['LINE','LWPOLYLINE','POLYLINE','VERTEX','SEQEND','CIRCLE','ARC','SPLINE','ELLIPSE'].includes(entity)) {
+      entityCounts[entity] = (entityCounts[entity] || 0) + 1;
+    }
+    i++;
+    if (entity === 'LINE') {
+      let x1,y1,x2,y2;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '10') x1 = parseFloat(v);
+        else if (c === '20') y1 = parseFloat(v);
+        else if (c === '11') x2 = parseFloat(v);
+        else if (c === '21') y2 = parseFloat(v);
+        i++;
+      }
+      if (isFinite(x1)&&isFinite(y1)&&isFinite(x2)&&isFinite(y2)) {
+        totalLen += Math.hypot(x2-x1, y2-y1);
+        updateBBox(x1,y1); updateBBox(x2,y2);
+        segments.push({ x1, y1, x2, y2 });
+      }
+      continue;
+    }
+    if (entity === 'LWPOLYLINE') {
+      const pts = []; let closed = false; let curX, curY;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '70') closed = (parseInt(v) & 1) === 1;
+        else if (c === '10') curX = parseFloat(v);
+        else if (c === '20') {
+          curY = parseFloat(v);
+          if (isFinite(curX) && isFinite(curY)) pts.push({ x: curX, y: curY });
+          curX = curY = undefined;
+        }
+        i++;
+      }
+      for (let j = 0; j < pts.length - 1; j++) {
+        totalLen += Math.hypot(pts[j+1].x-pts[j].x, pts[j+1].y-pts[j].y);
+        segments.push({ x1: pts[j].x, y1: pts[j].y, x2: pts[j+1].x, y2: pts[j+1].y });
+      }
+      for (const p of pts) updateBBox(p.x, p.y);
+      if (closed && pts.length >= 3) {
+        const first = pts[0], last = pts[pts.length-1];
+        totalLen += Math.hypot(first.x-last.x, first.y-last.y);
+        segments.push({ x1: last.x, y1: last.y, x2: first.x, y2: first.y });
+      }
+      continue;
+    }
+    if (entity === 'POLYLINE') {
+      flushPolyline(); polylinePts = []; polylineClosed = false;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '70') polylineClosed = (parseInt(v) & 1) === 1;
+        i++;
+      }
+      continue;
+    }
+    if (entity === 'VERTEX') {
+      let vx, vy;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '10') vx = parseFloat(v);
+        else if (c === '20') vy = parseFloat(v);
+        i++;
+      }
+      if (polylinePts && isFinite(vx) && isFinite(vy)) polylinePts.push({ x: vx, y: vy });
+      continue;
+    }
+    if (entity === 'SEQEND') { flushPolyline(); i++; continue; }
+    if (entity === 'CIRCLE') {
+      let cx,cy,r;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '10') cx = parseFloat(v);
+        else if (c === '20') cy = parseFloat(v);
+        else if (c === '40') r = parseFloat(v);
+        i++;
+      }
+      if (isFinite(r) && r > 0) {
+        totalLen += 2 * Math.PI * r;
+        if (isFinite(cx) && isFinite(cy)) { updateBBox(cx-r, cy-r); updateBBox(cx+r, cy+r); circles.push({ cx, cy, r }); }
+      }
+      continue;
+    }
+    if (entity === 'ARC') {
+      let cx,cy,r,sa,ea;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '10') cx = parseFloat(v);
+        else if (c === '20') cy = parseFloat(v);
+        else if (c === '40') r = parseFloat(v);
+        else if (c === '50') sa = parseFloat(v);
+        else if (c === '51') ea = parseFloat(v);
+        i++;
+      }
+      if (isFinite(r) && r > 0 && isFinite(sa) && isFinite(ea)) {
+        let sweep = ea - sa; if (sweep < 0) sweep += 360;
+        totalLen += (sweep/360) * 2 * Math.PI * r;
+        if (isFinite(cx) && isFinite(cy)) {
+          const steps = Math.max(8, Math.ceil(sweep/10));
+          const startRad = sa * Math.PI/180, sweepRad = sweep * Math.PI/180;
+          let prevX = cx + r*Math.cos(startRad), prevY = cy + r*Math.sin(startRad);
+          updateBBox(prevX, prevY);
+          for (let s = 1; s <= steps; s++) {
+            const angle = startRad + (sweepRad * s / steps);
+            const x = cx + r*Math.cos(angle), y = cy + r*Math.sin(angle);
+            segments.push({ x1: prevX, y1: prevY, x2: x, y2: y });
+            updateBBox(x, y);
+            prevX = x; prevY = y;
+          }
+        }
+      }
+      continue;
+    }
+    if (entity === 'SPLINE') {
+      const pts = []; let curX, curY;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '10') curX = parseFloat(v);
+        else if (c === '20') { curY = parseFloat(v); if (isFinite(curX)&&isFinite(curY)) pts.push({ x: curX, y: curY }); curX = curY = undefined; }
+        i++;
+      }
+      for (let j = 0; j < pts.length - 1; j++) {
+        totalLen += Math.hypot(pts[j+1].x-pts[j].x, pts[j+1].y-pts[j].y);
+        segments.push({ x1: pts[j].x, y1: pts[j].y, x2: pts[j+1].x, y2: pts[j+1].y });
+      }
+      for (const p of pts) updateBBox(p.x, p.y);
+      continue;
+    }
+    if (entity === 'ELLIPSE') {
+      let cx,cy,mx,my,ratio;
+      while (i < pairs.length && pairs[i][0] !== '0') {
+        const c = pairs[i][0], v = pairs[i][1];
+        if (c === '10') cx = parseFloat(v);
+        else if (c === '20') cy = parseFloat(v);
+        else if (c === '11') mx = parseFloat(v);
+        else if (c === '21') my = parseFloat(v);
+        else if (c === '40') ratio = parseFloat(v);
+        i++;
+      }
+      if (isFinite(cx)&&isFinite(cy)&&isFinite(mx)&&isFinite(my)) {
+        const a = Math.hypot(mx, my), b = a * (isFinite(ratio) ? ratio : 1);
+        const perim = Math.PI * (3*(a+b) - Math.sqrt((3*a+b)*(a+3*b)));
+        totalLen += perim;
+        updateBBox(cx-a, cy-b); updateBBox(cx+a, cy+b);
+        const steps = 24, rot = Math.atan2(my, mx);
+        let prevX, prevY;
+        for (let s = 0; s <= steps; s++) {
+          const t = 2*Math.PI*s/steps;
+          const ex = a*Math.cos(t), ey = b*Math.sin(t);
+          const x = cx + ex*Math.cos(rot) - ey*Math.sin(rot);
+          const y = cy + ex*Math.sin(rot) + ey*Math.cos(rot);
+          if (s > 0) segments.push({ x1: prevX, y1: prevY, x2: x, y2: y });
+          prevX = x; prevY = y;
+        }
+      }
+      continue;
+    }
+    while (i < pairs.length && pairs[i][0] !== '0') i++;
+  }
+  flushPolyline();
+  return {
+    lengthMm: totalLen,
+    widthMm: isFinite(minX) && isFinite(maxX) ? maxX - minX : 0,
+    heightMm: isFinite(minY) && isFinite(maxY) ? maxY - minY : 0,
+    minX: isFinite(minX) ? minX : 0, minY: isFinite(minY) ? minY : 0,
+    maxX: isFinite(maxX) ? maxX : 0, maxY: isFinite(maxY) ? maxY : 0,
+    segments, circles, entityCounts
+  };
+}
+
+const MAX_SHEET_MM = 500;
+let dxfState = { lengthMm: 0, widthMm: 0, heightMm: 0, fits: false, segments: [], circles: [], entityCounts: {}, minX: 0, minY: 0, maxX: 0, maxY: 0 };
+
+function drawDXFPreview(parsed) {
+  const canvas = document.getElementById('dxf-preview-canvas');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const cssW = rect.width || 600, cssH = rect.height || 300;
+  canvas.width = cssW * dpr; canvas.height = cssH * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0b1120';
+  ctx.fillRect(0, 0, cssW, cssH);
+  if (!parsed.segments.length && !parsed.circles.length) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No geometry', cssW/2, cssH/2);
+    return;
+  }
+  const pad = 30;
+  const contentW = Math.max(parsed.widthMm, 1), contentH = Math.max(parsed.heightMm, 1);
+  const scale = Math.min((cssW-pad*2)/contentW, (cssH-pad*2)/contentH);
+  const drawW = contentW * scale, drawH = contentH * scale;
+  const offsetX = (cssW - drawW) / 2, offsetY = (cssH - drawH) / 2;
+  const toScreen = (x, y) => [offsetX + (x - parsed.minX) * scale, offsetY + (parsed.maxY - y) * scale];
+  const [s1x, s1y] = toScreen(0, 0);
+  const [s2x, s2y] = toScreen(MAX_SHEET_MM, MAX_SHEET_MM);
+  const sheetLeft = Math.min(s1x, s2x), sheetTop = Math.min(s1y, s2y);
+  const sheetW = Math.abs(s2x - s1x), sheetH = Math.abs(s2y - s1y);
+  if (sheetLeft < cssW && sheetLeft + sheetW > 0 && sheetTop < cssH && sheetTop + sheetH > 0) {
+    ctx.strokeStyle = 'rgba(59, 130, 246, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.strokeRect(sheetLeft, sheetTop, sheetW, sheetH);
+    ctx.setLineDash([]);
+  }
+  ctx.strokeStyle = '#60a5fa';
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const seg of parsed.segments) {
+    const [x1, y1] = toScreen(seg.x1, seg.y1);
+    const [x2, y2] = toScreen(seg.x2, seg.y2);
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = '#a3e635';
+  ctx.lineWidth = 1.5;
+  for (const c of parsed.circles) {
+    const [cx, cy] = toScreen(c.cx, c.cy);
+    ctx.beginPath();
+    ctx.arc(cx, cy, c.r * scale, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+/* ============ LASER VARIANTS & ACRYLIC COLORS ============ */
+const LASER_VARIANTS = {
+  'acr-2':     { name:'Acrylic 2 mm',           rate:10, isAcrylic:true },
+  'acr-3':     { name:'Acrylic 3 mm',           rate:12, isAcrylic:true },
+  'acr-4':     { name:'Acrylic 4 mm',           rate:15, isAcrylic:true },
+  'acr-5':     { name:'Acrylic 5 mm',           rate:18, isAcrylic:true },
+  'mdf-2':     { name:'MDF 2 mm',               rate:5  },
+  'mdf-3':     { name:'MDF 3 mm',               rate:7  },
+  'mdf-4':     { name:'MDF 4 mm',               rate:9  },
+  'mdf-5':     { name:'MDF 5 mm',               rate:11 },
+  'abs-2':     { name:'ABS 2 mm',               rate:14 },
+  'abs-3':     { name:'ABS 3 mm',               rate:17 },
+  'abs-4':     { name:'ABS 4 mm',               rate:20 },
+  'abs-5':     { name:'ABS 5 mm',               rate:24 },
+  'mirror-3':  { name:'Mirror Acrylic 3 mm',    rate:20 },
+  'poly-3':    { name:'Polycarbonate 3 mm',     rate:19 },
+  'textured-3':{ name:'Textured Acrylic 3 mm',  rate:16 },
+};
+
+const ACRYLIC_COLORS = [
+  { id:'clear',  name:'Clear / Transparent', hex:'transparent', premium:true,  mult:1.20 },
+  { id:'black',  name:'Black',               hex:'#1a1a1a',     premium:false, mult:1.00 },
+  { id:'white',  name:'White',               hex:'#f8f8f8',     premium:false, mult:1.00 },
+  { id:'grey',   name:'Smoke / Grey',        hex:'#6b7280',     premium:false, mult:1.00 },
+  { id:'red',    name:'Red',                 hex:'#dc2626',     premium:false, mult:1.00 },
+  { id:'blue',   name:'Blue',                hex:'#2563eb',     premium:false, mult:1.00 },
+  { id:'green',  name:'Green',               hex:'#16a34a',     premium:false, mult:1.00 },
+  { id:'yellow', name:'Yellow',              hex:'#eab308',     premium:false, mult:1.00 },
+  { id:'orange', name:'Orange',              hex:'#f97316',     premium:false, mult:1.00 },
+  { id:'mirror', name:'Mirror Gold',         hex:'#d4a017',     premium:true,  mult:1.30 },
+];
+let selectedAcrylicColor = ACRYLIC_COLORS[0];
+
+const acrylicContainer = document.getElementById('acrylic-colors');
+ACRYLIC_COLORS.forEach((c, i) => {
+  const el = document.createElement('div');
+  el.className = 'acrylic-swatch' + (i === 0 ? ' active' : '') + (c.hex === 'transparent' ? ' transparent' : '');
+  if (c.hex !== 'transparent') el.style.background = c.hex;
+  if (c.hex === '#f8f8f8') el.style.borderColor = '#d6dce5';
+  el.dataset.premium = c.premium;
+  el.title = c.name + (c.premium ? ' (premium +' + Math.round((c.mult-1)*100) + '%)' : '');
+  el.onclick = () => {
+    document.querySelectorAll('#acrylic-colors .acrylic-swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    selectedAcrylicColor = c;
+    document.getElementById('acrylic-color-label').textContent =
+      'Selected: ' + c.name + (c.premium ? ' (premium +' + Math.round((c.mult-1)*100) + '%)' : '');
+    renderLaserPrice();
+  };
+  acrylicContainer.appendChild(el);
+});
+
+/* ============ LASER PRICING ============ */
+function renderLaserPrice() {
+  const variantKey = document.getElementById('laser-variant').value;
+  const v = LASER_VARIANTS[variantKey];
+  const isAcrylic = !!v.isAcrylic;
+
+  document.getElementById('acrylic-color-field').style.display = isAcrylic ? 'block' : 'none';
+
+  if (!dxfState.lengthMm) {
+    document.getElementById('checkout-laser').disabled = true;
+    return;
+  }
+
+  const qty = +document.getElementById('laser-qty').value || 1;
+  const colorMult = isAcrylic ? selectedAcrylicColor.mult : 1.0;
+  const rate = v.rate * colorMult;
+  const lenCm = dxfState.lengthMm / 10;
+  const cutCost = lenCm * rate;
+  const setupFee = 100;
+  const total = (cutCost + setupFee) * qty;
+
+  document.getElementById('total-laser').textContent = '₹' + Math.round(total).toLocaleString('en-IN');
+
+  const nameLabel = isAcrylic ? `${v.name} — ${selectedAcrylicColor.name}` : v.name;
+  const rateDetail = isAcrylic && colorMult !== 1
+    ? `₹${rate.toFixed(2)}/cm <span style="opacity:.7">(₹${v.rate} × ${colorMult})</span>`
+    : `₹${rate.toFixed(2)}/cm`;
+
+  document.getElementById('breakdown-laser').innerHTML = `
+    <div><span>${nameLabel}</span><span>${rateDetail}</span></div>
+    <div><span>Cut length (${lenCm.toFixed(1)} cm)</span><span>₹${Math.round(cutCost)}</span></div>
+    <div><span>Setup fee</span><span>₹${setupFee}</span></div>
+    <div><span>Quantity</span><span>× ${qty}</span></div>
+  `;
+
+  document.getElementById('checkout-laser').disabled = !dxfState.fits;
+  document.getElementById('checkout-laser').dataset.total = total;
+  document.getElementById('checkout-laser').dataset.item =
+    `Laser Cut — ${nameLabel}, ${lenCm.toFixed(1)}cm, qty ${qty}`;
+}
+
+document.getElementById('laser-variant').addEventListener('change', renderLaserPrice);
+document.getElementById('laser-qty').addEventListener('input', renderLaserPrice);
+
+/* ============ DXF UPLOAD ============ */
+const dxfDrop = document.getElementById('dxf-drop');
+const dxfInput = document.getElementById('dxf-input');
+dxfDrop.onclick = () => dxfInput.click();
+dxfDrop.ondragover = e => { e.preventDefault(); dxfDrop.classList.add('drag'); };
+dxfDrop.ondragleave = () => dxfDrop.classList.remove('drag');
+dxfDrop.ondrop = e => {
+  e.preventDefault(); dxfDrop.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleDXF(e.dataTransfer.files[0]);
+};
+dxfInput.onchange = e => e.target.files[0] && handleDXF(e.target.files[0]);
+
+function handleDXF(file) {
+  document.getElementById('dxf-filename').textContent = '📎 ' + file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = parseDXF(e.target.result);
+      const entitySummary = Object.entries(parsed.entityCounts).map(([k,v]) => `${k}×${v}`).join(', ');
+      if (!parsed.lengthMm) {
+        document.getElementById('dxf-size-status').innerHTML = `<span class="badge err">✗ No cut paths detected</span>`;
+        document.getElementById('dxf-entity-stats').textContent = entitySummary ? `Entities: ${entitySummary}` : '';
+        return;
+      }
+      const fits = parsed.widthMm <= MAX_SHEET_MM && parsed.heightMm <= MAX_SHEET_MM;
+      dxfState = { ...parsed, fits };
+      document.getElementById('dxf-stats').style.display = 'flex';
+      document.getElementById('dxf-length').textContent = (parsed.lengthMm / 10).toFixed(1) + ' cm';
+      document.getElementById('dxf-width').textContent = parsed.widthMm.toFixed(1);
+      document.getElementById('dxf-height').textContent = parsed.heightMm.toFixed(1);
+      document.getElementById('dxf-size-status').innerHTML = fits
+        ? `<span class="badge ok">✓ Fits within 500×500 mm sheet</span>`
+        : `<span class="badge err">✗ Exceeds 500×500 mm sheet</span>`;
+      document.getElementById('dxf-entity-stats').textContent = entitySummary ? `Parsed: ${entitySummary}` : '';
+      requestAnimationFrame(() => drawDXFPreview(parsed));
+      renderLaserPrice();
+    } catch (err) { alert('DXF parse error: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+/* ============ CHECKOUT ============ */
+const modal = document.getElementById('checkout-modal');
+document.getElementById('close-modal').onclick = () => modal.classList.remove('open');
+modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+document.querySelectorAll('.btn-primary[id^="checkout-"]').forEach(btn => {
+  btn.onclick = () => openCheckout(btn.dataset.item, +btn.dataset.total);
+});
+function openCheckout(item, total) {
+  document.getElementById('order-summary').innerHTML = `
+    <div class="line"><span>${item}</span></div>
+    <div class="line"><span>Subtotal</span><span>₹${Math.round(total).toLocaleString('en-IN')}</span></div>
+    <div class="line"><span>GST (18%)</span><span>₹${Math.round(total * 0.18).toLocaleString('en-IN')}</span></div>
+    <div class="line total-line"><span>Total</span><span>₹${Math.round(total * 1.18).toLocaleString('en-IN')}</span></div>
+  `;
+  modal.dataset.total = total * 1.18;
+  modal.classList.add('open');
+}
+document.getElementById('pay-btn').onclick = () => {
+  const email = document.getElementById('cust-email').value.trim();
+  const name = document.getElementById('cust-name').value.trim();
+  if (!email || !name) { alert('Please enter your name and email.'); return; }
+  const total = +modal.dataset.total;
+  document.getElementById('checkout-body').innerHTML = `
+    <div class="success">
+      <div class="check">✓</div>
+      <h2 style="margin-bottom:8px">Payment Successful!</h2>
+      <p style="color:#64748b;font-size:14px">Order #PH${Date.now().toString().slice(-6)} confirmed</p>
+      <p style="color:#64748b;font-size:14px;margin-top:8px">Amount: <b>₹${Math.round(total).toLocaleString('en-IN')}</b></p>
+      <p style="color:#64748b;font-size:13px;margin-top:16px">A confirmation email has been sent to <b>${email}</b>.</p>
+      <button class="btn-primary" style="margin-top:20px" onclick="location.reload()">Start Another Order</button>
+    </div>
+  `;
+};
+
+/* ============ INIT ============ */
+renderLaserPrice();
+updatePCB();
+window.addEventListener('resize', () => {
+  if (document.getElementById('tab-pcb').classList.contains('active')) drawBoardPreview();
+  if (isFullPreviewOpen()) renderFullPreview();
+});
+console.log('%cPrintHub v12 loaded — full preview + mask colour + top/bottom layers', 'color:#0d6efd;font-weight:bold;font-size:14px');
+</script>
+</body>
+</html>
